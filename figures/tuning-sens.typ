@@ -133,16 +133,13 @@
       align: (left, left, right, right, right, right),
       stroke: none,
       table.hline(),
-      table.header[*Implementation*][*Runtime*][*Best (s)*][*Median (s)*][*Worst (s)*][*Spread*],
+      table.header[*Benchmark*][*Runtime*][*Best (s)*][*Median (s)*][*Worst (s)*][*Spread*],
       table.hline(),
       ..tuning-sensitivity-rows,
       table.hline(),
     ),
     caption: [
-      Exploratory tuning sensitivity at 100 pages. Best, median and worst are
-      medians of unique tested configurations; spread is (worst - best) / best.
-      Configurations were measured twice per sweep, not in a controlled paired
-      experiment.
+      Exploratory tuning sensitivity at 100-webpage workload. Best, median and worst are medians of unique tested configurations; spread is (worst - best) / best. Configurations were measured twice per sweep, not in a controlled paired experiment.
     ],
   ) <tab:tuning-sensitivity>
 ]
@@ -154,13 +151,13 @@
       align: (left, left, right, right, right, right, right),
       stroke: none,
       table.hline(),
-      table.header[*Implementation*][*Runtime*][*Batch*][*Queue*][*Bulk*][*Fetch*][*Heap*],
+      table.header[*Benchmark*][*Runtime*][*Batch*][*Queue*][*Bulk*][*Fetch*][*Heap*],
       table.hline(),
       ..tuning-selected-rows,
       table.hline(),
     ),
     caption: [
-      Configuration selected at 100 pages by the tuning procedure. Dashes
+      Configuration selected at 100-webpage workload by the tuning procedure. Dashes
       indicate parameters not exposed by the benchmark.
     ],
   ) <tab:tuning-selected>

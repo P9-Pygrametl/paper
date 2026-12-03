@@ -43,7 +43,7 @@
     stroke: none,
     align: (left, left, right, right, right, right),
     table.hline(),
-    table.header[*Implementation*][*Runtime*][*Time (s)*][*Speedup (x)*][*Peak PSS (MB)*][*CPU util. (%)*],
+    table.header[*Benchmark*][*Runtime*][*Time (s)*][*Speedup (x)*][*Peak PSS (MB)*][*CPU util. (%)*],
     table.hline(),
     ..body,
     table.hline(),
@@ -55,7 +55,7 @@
   placement: top,
   scope: "parent", // spans both columns
   caption: [
-    Results at page size #table-page (mean ± sample standard deviation over
+    Results at 100-webpage workload (mean ± sample standard deviation over
     30 runs). Speedup is the ratio of mean execution times relative to
     `sequential`. CPU utilisation is relative to one core (100% = one fully used core).
   ],

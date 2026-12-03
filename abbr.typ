@@ -10,5 +10,7 @@
   ("PDI", "Pentaho Data Integration"),
   ("IPC", "Inter-Process Communication"),
   ("RDBMS", "Relational Database Management System"),
-  ("SCD", "SlowlyChangingDimension")
+  ("SCD", "SlowlyChangingDimension"),
+  ("P-core", "performance core"),
+  ("E-core", "efficiency core"),
 )

@@ -125,7 +125,7 @@
 #let scaling-table() = {
   let body = all-groups
     .map(group => (
-      [#impl-name(group.at(0))],
+      [#group-name(group)],
       [#runtime-name(group.at(1))],
       metric-cell(group, 1),
       metric-cell(group, 2),
@@ -141,7 +141,7 @@
     stroke: none,
     align: (left, left, right, right, right, right, right),
     table.hline(),
-    table.header[*Implementation*][*Runtime*][*1 core*][*2 cores*][*4 cores*][*8 cores*][*8/1*],
+    table.header[*Benchmark*][*Runtime*][*1 core*][*2 cores*][*4 cores*][*8 cores*][*8/1*],
     table.hline(),
     ..body,
     table.hline(),
@@ -160,7 +160,7 @@
   })
 
   lq.diagram(
-    xlabel: [Available P-cores],
+    xlabel: [Available @P-core:pla],
     ylabel: [Speedup (x)],
     legend: none,
     width: 100%,
@@ -194,13 +194,13 @@
   )
 }
 == CPU-Core Scaling
-To measure how the implementations use additional CPU cores, we pin the entire ETL process tree to physical P-cores with `taskset` and PostgreSQL to the E-cores. The database therefore does not compete with the ETL workers for P-cores. @fig:scaling shows speedup at page size 100 for 1, 2, 4, and 8 P-cores, relative to each implementation's own one-core measurement. A one-core run is the same implementation restricted to one P-core. Each configuration uses its tuned parameters. @tab:scaling gives absolute means and standard deviations.
+To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @fig:scaling shows speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement. A one-core run is the same benchmark restricted to one @P-core. Each benchmark uses its tuned configuration. @tab:scaling gives absolute means and standard deviations.
 
-The parallel pipeline variants gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.17x at eight, while free-threading reaches 2.77x and 3.24x. The last four cores add little, and neither configuration fills all eight P-cores.
+The parallel pipeline benchmarks gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.17x at eight, while free-threading reaches 2.77x and 3.24x. The last four cores add little, and neither benchmark fills all eight P-cores.
 
-The multiprocessing implementations peak at four cores. Multiprocessing reaches 1.96x at four cores but falls to 1.31x at eight, while the async variant peaks at 2.08x and falls to 1.83x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the P-cores. The 3.15t configurations keep improving through eight cores. *FIGURE OUT WHY.*
+The multiprocessing benchmarks peak at four cores. Multiprocessing reaches 1.96x at four cores but falls to 1.31x at eight, while the async benchmark peaks at 2.08x and falls to 1.83x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the @P-core:pla. The 3.15t benchmarks keep improving through eight cores. *FIGURE OUT WHY.*
 
-Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilisation rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the JVM, garbage collector, and JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 20x the memory of every CPython implementation.
+Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilisation rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
 
 #figure(
   layout(size => stack(
@@ -212,9 +212,7 @@ Jython sequential sees almost all of its speedup at two cores 1.91x, with very l
   placement: top,
   scope: "parent",
   caption: [
-    Speedup at page size 100 by available P-cores, relative to the same
-    benchmark on one P-core. Values derive from means over 10 runs; the
-    table gives absolute wall times.
+    Speedup at 100-webpage workload by available @P-core:pla, relative to the same benchmark on one @P-core. Values derive from means over 10 runs; the table gives absolute wall times.
   ],
 ) <fig:scaling>
 
@@ -223,8 +221,6 @@ Jython sequential sees almost all of its speedup at two cores 1.91x, with very l
   placement: top,
   scope: "parent",
   caption: [
-    Wall time at page size 100 by available P-cores (mean ± sample standard
-    deviation over 10 runs). Speedup is relative to the same benchmark
-    on one P-core.
+    Wall time at 100-webpage workload by available @P-core:pla (mean ± sample standard deviation over 10 runs). Speedup is relative to the same benchmark on one @P-core.
   ],
 ) <tab:scaling>

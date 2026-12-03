@@ -92,7 +92,7 @@
   })
 
   lq.diagram(
-    xlabel: [Page size],
+    xlabel: [Workload (webpages)],
     ylabel: y-label,
     legend: none,
     width: width,
@@ -146,5 +146,5 @@
   }),
   placement: top,
   scope: "parent",
-  caption: [Mean execution time (left) and mean total CPU time (right) by page size.],
+  caption: [Mean execution time (left) and mean total CPU time (right) by workload.],
 ) <fig:time>
