@@ -1,12 +1,12 @@
 == Subinterpreters <subinterpreters>
 
-CPython supports multiple isolated interpreters within a single process. Both the main interpreter and subinterpreters are represented internally by the same `PyInterpreterState` structure, which maintains interpreter-specific state such as imported modules, built-in objects and garbage collection state @CPythonInterpreterState. Python 3.14 introduced the `concurrent.interpreters` module through PEP 734, providing a Python-level interface for creating and communicating between interpreters @pep734.
+CPython supports multiple isolated interpreters within a single process. Both the main interpreter and subinterpreters are represented internally by the same `PyInterpreterState` structure, which maintains interpreter-specific state such as imported modules, built-in objects and garbage collection state @CPythonInterpreterState. Subinterpreters can have their own @GIL, allowing Python bytecode to execute in parallel across interpreters running in separate threads @PEP684. Python 3.14 introduced the `concurrent.interpreters` module through PEP 734, providing a Python-level interface for creating and communicating between interpreters @pep734.
 
-As illustrated in @fig-execution-models, subinterpreters operate within a shared process address space, unlike multiprocessing, where each worker runs in a separate process. This motivates investigating how subinterpreters compare to multiprocessing in terms of worker initialisation, communication overhead and memory consumption. However, unlike free-threading, workers operate within isolated interpreters and cannot directly share most Python objects. This is particularly relevant to pygrametl, where rows represented as dictionaries are frequently transferred between workers.
+As illustrated in @fig-execution-models, subinterpreters run within a single process, unlike multiprocessing, where each worker runs in a separate process. This motivates investigating how subinterpreters compare to multiprocessing in terms of worker initialisation, communication overhead and memory consumption. However, unlike free-threading, workers operate within isolated interpreters and cannot directly share most Python objects.
 
 #include "../figures/execution-models.typ"
 
-Rather than adapting pygrametl's existing parallel architecture directly, we developed five standalone microbenchmarks to investigate the suitability of subinterpreters for parallel @ETL workflows:
+Integrating subinterpreters into pygrametl would require changes to its existing parallel architecture. Before undertaking these changes, we developed five standalone microbenchmarks to investigate whether subinterpreters are a suitable alternative to multiprocessing. The experiments were selected to reflect operations relevant to pygrametl's parallel execution, allowing their performance characteristics to be evaluated independently of a complete @ETL workflow:
 
 - *Data transport:* Transfer of different data types and payload sizes through queues and pipes.
 - *Task distribution:* Distribution of computational tasks among workers and collection of results.

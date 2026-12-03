@@ -9,4 +9,12 @@ To support asynchronous extraction in pygrametl, we implemented two new data sou
 
 #include "../figures/asyncsqlsource.typ"
 
-The existing `MergeJoiningSource` in pygrametl performs an equijoin between two data sources sorted by their respective join keys. By exploiting the sorted order, rows can be matched without loading either complete dataset into memory. However, the implementation relies on synchronous iteration and therefore cannot directly consume asynchronous data sources. To address this limitation, we implemented `AsyncMergeJoiningSource`, which retains the existing merge-join approach but advances through both sources asynchronously. This allows execution to be suspended when additional rows are required, enabling other asynchronous tasks to execute. When join keys repeat, matching rows from the second source are buffered to produce all corresponding combinations.
+As illustrated in @lst-async-usage, a separate producer task retrieves batches asynchronously, while the consumer retrieves these batches from the queue and yields individual rows.
+
+#include "../figures/async-usage.typ"
+
+The existing `MergeJoiningSource` in pygrametl performs an equijoin between two data sources sorted by their respective join keys. By exploiting the sorted order, rows can be matched without loading either complete dataset into memory. However, the implementation relies on synchronous iteration and therefore cannot directly consume asynchronous data sources. To address this limitation, we implemented `AsyncMergeJoiningSource`, which retains the existing merge-join approach but advances through both sources asynchronously. As illustrated in @lst-async-merge-implementation, rows are retrieved using `anext()`, the asynchronous equivalent of `next()`. Awaiting this operation allows execution to be suspended when additional rows are required, enabling other asynchronous tasks to execute. When join keys repeat, matching rows from the second source are buffered to produce all corresponding combinations.
+
+#include "../figures/async-merge-implementation.typ"
+
+Two asynchronous data sources sorted by their respective join keys can then be combined using `AsyncMergeJoiningSource(src1, "id", src2, "id")` and consumed using `async for`, as demonstrated for `AsyncSQLSource` in @lst-async-usage.
