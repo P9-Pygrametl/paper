@@ -161,7 +161,7 @@
     ),
     caption: [
       Configuration selected at 100 pages by the tuning procedure. Dashes
-      indicate parameters not exposed by the implementation.
+      indicate parameters not exposed by the benchmark.
     ],
   ) <tab:tuning-selected>
 ]

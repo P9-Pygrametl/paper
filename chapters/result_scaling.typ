@@ -213,7 +213,7 @@ Jython sequential sees almost all of its speedup at two cores 1.91x, with very l
   scope: "parent",
   caption: [
     Speedup at page size 100 by available P-cores, relative to the same
-    implementation on one P-core. Values derive from means over 10 runs; the
+    benchmark on one P-core. Values derive from means over 10 runs; the
     table gives absolute wall times.
   ],
 ) <fig:scaling>
@@ -224,7 +224,7 @@ Jython sequential sees almost all of its speedup at two cores 1.91x, with very l
   scope: "parent",
   caption: [
     Wall time at page size 100 by available P-cores (mean ± sample standard
-    deviation over 10 runs). Speedup is relative to the same implementation
+    deviation over 10 runs). Speedup is relative to the same benchmark
     on one P-core.
   ],
 ) <tab:scaling>

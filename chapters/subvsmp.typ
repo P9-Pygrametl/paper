@@ -6,7 +6,7 @@ As illustrated in @fig-execution-models, subinterpreters run within a single pro
 
 #include "../figures/execution-models.typ"
 
-Integrating subinterpreters into pygrametl would require changes to its existing parallel architecture. Before undertaking these changes, we developed five standalone microbenchmarks to investigate whether subinterpreters are a suitable alternative to multiprocessing. The experiments were selected to reflect operations relevant to pygrametl's parallel execution, allowing their performance characteristics to be evaluated independently of a complete @ETL workflow:
+Integrating subinterpreters into `pygrametl` would require changes to its existing parallel architecture. Before undertaking these changes, we developed five standalone microbenchmarks to investigate whether subinterpreters are a suitable alternative to multiprocessing. The experiments were selected to reflect operations relevant to `pygrametl`'s parallel execution, allowing their performance characteristics to be evaluated independently of a complete @ETL workflow:
 
 - *Data transport:* Transfer of different data types and payload sizes through queues and pipes.
 - *Task distribution:* Distribution of computational tasks among workers and collection of results.
@@ -16,4 +16,4 @@ Integrating subinterpreters into pygrametl would require changes to its existing
 
 The experiments are conducted with up to eight workers, with each configuration repeated ten times to provide a statistical basis for comparing performance and assessing variability between runs. Where applicable, workers are initialised before timing and reused to separate workload execution from initialisation costs.
 
-While the microbenchmarks indicate benefits in task distribution and memory consumption, subinterpreters introduce greater overhead when transferring dictionaries and initialising interpreters. Integrating subinterpreters into pygrametl would require changes to worker management, communication between workers and the initialisation of objects within isolated interpreters. Given these required changes and the importance of dictionary transfer in pygrametl, we decided not to pursue a subinterpreter-based implementation.
+While the microbenchmarks indicate benefits in task distribution and memory consumption, subinterpreters introduce greater overhead when transferring dictionaries and initialising interpreters. Integrating subinterpreters into `pygrametl` would require changes to worker management, communication between workers and the initialisation of objects within isolated interpreters. Given these required changes and the importance of dictionary transfer in `pygrametl`, we decided not to pursue a subinterpreter-based implementation.
