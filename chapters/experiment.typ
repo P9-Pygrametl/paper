@@ -34,4 +34,6 @@ Following the earlier evaluation of pygrametl's parallel Jython implementation @
   caption: [Hardware and software environment used for all benchmarks.],
 ) <tab:environment>
 
-The source and warehouse databases ran in separate PostgreSQL 18.6 Docker containers on the benchmark machine. We generated the test data with the data generator from @Thomsen2011Exaprogs, which scales the workload by the number of emulated webpages. We tested 25, 50, 75, and 100 webpages (corresponding to 1.125, 2.25, 3.375, and 4.5 million fact rows), referred to hereafter as workloads. Each workflow was run 30 times with the execution order freshly shuffled on each repetition and with no warm-up.
+The source and warehouse databases ran in separate PostgreSQL 18.6 Docker containers on the benchmark machine. We generated the test data with the data generator from @Thomsen2011Exaprogs, which scales the workload by the number of emulated webpages. We tested 25, 50, 75, and 100 webpages (corresponding to 1.125, 2.25, 3.375, and 4.5 million fact rows), referred to hereafter as _workloads_.
+
+We define a _benchmark_ as a specific combination of an ETL workflow, a runtime, and environment variables. Each benchmark was run 30 times with the execution order freshly shuffled on each repetition and with no warm-up.
