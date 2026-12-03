@@ -1,5 +1,6 @@
 #import "@preview/abbr:0.3.1"
 #show: abbr.show-rule
+#abbr.config(style: it => it)
 #include "abbr.typ"
 
 #import "lib.typ": project
