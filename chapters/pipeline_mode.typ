@@ -6,7 +6,7 @@ As illustrated in @fig-timeline, PostgreSQL pipeline mode allows multiple SQL st
 
 #include "../figures/pipeline-timeline.typ"
 
-To support pipeline mode in pygrametl, we implemented a `PipelinedConnectionWrapper` using psycopg 3 @psycopg3. The wrapper extends the existing `ConnectionWrapper`, allowing pipeline mode to be used without restructuring the @ETL workflow. To avoid unnecessary synchronisation, the wrapper uses the heuristic shown in @lst-returns-rows to identify statements expected to return rows. This heuristic determines whether `fetchalltuples()` and `resultnames()` explicitly synchronise the pipeline. However, it does not account for all statements capable of returning rows, such as `EXPLAIN ANALYZE`.
+To support pipeline mode in pygrametl, we implemented a `PipelinedConnectionWrapper` using psycopg 3 @psycopg3. The wrapper extends the existing `ConnectionWrapper`, allowing pipeline mode to be used without restructuring the @ETL workflow. To avoid unnecessary synchronisation, the wrapper uses the heuristic shown in @lst-returns-rows to identify statements expected to return rows. The heuristic accounts for statements beginning with `SELECT` or `WITH`, or containing `RETURNING`, and determines whether `fetchalltuples()` and `resultnames()` explicitly synchronise the pipeline.
 
 #include "../figures/returns-rows.typ"
 

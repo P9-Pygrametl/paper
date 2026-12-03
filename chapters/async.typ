@@ -9,7 +9,7 @@ To support asynchronous extraction in pygrametl, we implemented two new data sou
 
 #include "../figures/asyncsqlsource.typ"
 
-As illustrated in @lst-async-usage, `AsyncSQLSource` retains a similar interface to `SQLSource`, with the addition of asynchronous iteration and the configurable `prefetch` parameter.
+As illustrated in @lst-async-usage, a separate producer task retrieves batches asynchronously, while the consumer retrieves these batches from the queue and yields individual rows.
 
 #include "../figures/async-usage.typ"
 

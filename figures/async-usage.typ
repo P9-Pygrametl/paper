@@ -2,27 +2,35 @@
   block(
     width: 100%,
     inset: 5pt,
-    stroke: 0.5pt + rgb("#3c4654"),
     align(left)[
       #set text(size: 7.5pt)
 
       ```python
-      # Synchronous extraction
-      source = SQLSource(connection, query,
-                         fetchsize=5000)
-      for row in source:
-          process(row)
+      async def __aiter__(self):
+          ...
+          queue = asyncio.Queue(maxsize=self.prefetch)
 
-      # Asynchronous extraction
-      source = AsyncSQLSource(connection, query,
-                              fetchsize=5000,
-                              prefetch=4)
-      async for row in source:
-          process(row)
+          async def producer():
+              ...
+              while True:
+                  data = await cursor.fetchmany(self.fetchsize)
+                  if not data:
+                      break
+                  await queue.put(("data", data))
+              ...
+
+          producer_task = asyncio.create_task(producer())
+
+          while True:
+              message, value = await queue.get()
+              ...
+              for row in convert_batch(value):
+                  yield row
+          ...
       ```
     ],
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Synchronous and asynchronous data extraction.],
+  caption: [Prefetching and yielding rows in `AsyncSQLSource`.],
 ) <lst-async-usage>

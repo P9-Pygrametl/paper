@@ -2,7 +2,6 @@
   block(
     width: 100%,
     inset: 5pt,
-    stroke: 0.5pt + rgb("#3c4654"),
     align(left)[
       #set text(size: 7.5pt)
 
