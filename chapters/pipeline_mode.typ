@@ -6,8 +6,12 @@ As illustrated in @fig-timeline, PostgreSQL pipeline mode allows multiple SQL st
 
 #include "../figures/pipeline-timeline.typ"
 
-To support pipeline mode in pygrametl, we implemented a `PipelinedConnectionWrapper` using psycopg 3 @psycopg3. The wrapper extends the existing `ConnectionWrapper`, allowing pipeline mode to be used without restructuring the @ETL workflow. To identify statements expected to return rows, the wrapper checks whether the SQL statement begins with `SELECT` or `WITH`, or contains `RETURNING`. The wrapper synchronises with the database to receive pending responses when results are required, when committing a transaction or when the configurable `sync_threshold` is reached.
+To support pipeline mode in pygrametl, we implemented a `PipelinedConnectionWrapper` using psycopg 3 @psycopg3. The wrapper extends the existing `ConnectionWrapper`, allowing pipeline mode to be used without restructuring the @ETL workflow. To avoid unnecessary synchronisation, the wrapper uses the heuristic shown in @lst-returns-rows to identify statements expected to return rows. The heuristic accounts for statements beginning with `SELECT` or `WITH`, or containing `RETURNING`, and determines whether `fetchalltuples()` and `resultnames()` explicitly synchronise the pipeline.
+
+#include "../figures/returns-rows.typ"
+
+The wrapper also synchronises when committing a transaction, when other result retrieval methods require it or when the configurable `sync_threshold` is reached.
 
 The effectiveness of pipeline mode depends on how frequently synchronisation is required. In pygrametl, dimension cache misses require database lookups, which can force synchronisation. Prefilling dimension caches and providing sufficient cache capacity can therefore reduce the frequency of synchronisation.
 
-For bulk loading, pygrametl allows data to be loaded using database-specific functionality, such as PostgreSQL's `COPY` command. Since `COPY` is not supported within PostgreSQL pipeline mode @PostgreSQLPipelineDocs, requesting a raw cursor causes the wrapper to synchronise and temporarily exit pipeline mode. Pipeline mode is re-entered on the next call to `execute` or `executemany`.
+For bulk loading, pygrametl allows data to be loaded using database-specific functionality, such as PostgreSQL's `COPY` command. Since `COPY` is not supported within PostgreSQL pipeline mode @PostgreSQLPipelineDocs, requesting a raw cursor causes the wrapper to synchronise and temporarily exit pipeline mode. Pipeline mode is re-entered on the next call to `execute()` or `executemany()`.
