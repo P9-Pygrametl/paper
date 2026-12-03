@@ -1,8 +1,41 @@
 #import "@preview/cetz:0.3.4": canvas, draw
 == Benchmark Harness
-We considered pyperf @pyperf, pytest-benchmark @pytest-benchmark and perftester @perftester, but used our own harness. A run may be a single @JVM process or a parent with several workers, so we need wall time, CPU time and peak @PSS for the whole process tree. CPU time shows whether a speedup comes from using more cores or from doing less work, and @PSS allocates shared pages proportionally so that the tree total does not double-count them. pytest-benchmark and perftester measure Python callables, and perftester documents that it does not support multiple threads or processes @perftester. pyperf's command mode times an external program and reports its maximum @RSS @pyperf, but not @PSS or tree-wide CPU time. None of the tools reset the warehouse or check that implementations produce the same output, so a wrapper would still leave the experiment-specific work as custom code. We therefore built our own harness.
+To evaluate the effectiveness of each approach, we capture both execution timing and resource consumption across the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilisation shows how effectively the cores are used.
 
-Our harness, the small Python package `run_all`, runs each implementation as a fresh subprocess. This lets CPython, free-threaded CPython, and Jython be compared in one invocation without carrying interpreter state between runs. @fig:harness shows the procedure. Source data is generated once per page size, and the warehouse is reset before each run by dropping and recreating its schema. For each run, we record wall time, CPU time including all child processes, and peak @PSS and store it in SQLite. Peak @PSS is the maximum sampled sum of process-tree @PSS, with samples taken every 50 ms. The PostgreSQL containers are not included.
+Memory footprint is also important because the concurrency models differ sharply in overhead: multiprocessing duplicates pages as workers modify inherited objects, Jython carries the footprint of a @JVM, and threads share a single address space. Because a run may consist of a single @JVM process or a parent process with multiple workers, both CPU time and memory must be aggregated across the entire process tree. We use Peak @PSS as our memory metric to avoid double-counting shared pages across child processes.
+
+#place(
+  bottom + center,
+  scope: "parent",
+  float: true,
+  [
+    #figure(
+      {
+        set par(justify: false)
+        table(
+          columns: (auto, 1fr),
+          align: left + top,
+          stroke: none,
+          table.hline(),
+          table.header[*Metric*][*Definition*],
+          table.hline(),
+          [Wall time], [Elapsed real time of the run, including interpreter startup and shutdown],
+          [CPU time], [Processor time of the run, including all child processes],
+          [Peak @PSS], [Maximum sampled sum of the @PSS over the process tree, polled roughly every 50 ms],
+          [CPU utilisation], [CPU time divided by wall time (100% = one fully used core)],
+          table.hline(),
+        )
+      },
+      caption: [Metrics reported for each run.],
+    ) <tab:metrics>
+  ],
+)
+
+Beyond these metrics, the harness must run each implementation in isolation, reset the warehouse before each run, and check that the output matches the sequential implementation. Isolation lets CPython, free-threaded CPython, and Jython be compared in one invocation.
+
+We evaluated _pyperf_ @pyperf, _pytest-benchmark_ @pytest-benchmark, and _perftester_ @perftester against these requirements, but none satisfy all of them. _pytest-benchmark_ and _perftester_ measure Python callables, and _perftester_ documents that it does not support multiple threads or processes @perftester. _pyperf_'s command mode times an external program and reports its maximum @RSS @pyperf, but not @PSS or tree-wide CPU time. None of the tools resets the warehouse or checks that each run produces the same output, so using one would still have left the experiment-specific work as custom code.
+
+We therefore built _run\_all_, a small Python package that orchestrates each benchmark run as shown in @fig:harness. For a given workload, it generates the source data once, resets the warehouse by dropping and recreating its schema before each run, and executes the workflow under test as a fresh subprocess. During execution, it collects the metrics in @tab:metrics across the subprocess tree and stores them in SQLite. The PostgreSQL servers run in separate containers outside this tree, so their CPU time and memory are not included in the measurements.
 
 #figure(
   canvas(length: 1cm, {
@@ -31,16 +64,16 @@ Our harness, the small Python package `run_all`, runs each implementation as a f
       line(a + ".south", b + ".north", mark: (end: ">", size: 0.15), stroke: 0.6pt)
     }
 
-    // Loop over repeats and modes
+    // Loop over repeats and workflows
     rect((-2.9, -5.25), (1.9, -0.75), stroke: (dash: "dashed", thickness: 0.5pt))
-    content((-3.15, -3.0), angle: 90deg, text(size: 9pt)[for each repeat and mode])
+    content((-3.15, -3.0), angle: 90deg, text(size: 9pt)[for each repeat and workflow])
   }),
-  caption: [Benchmark procedure for one page size. Steps inside the dashed box repeat for every implementation and repetition.],
+  caption: [Benchmark procedure for a single workload. Steps inside the dashed box repeat for every workflow and repeat.],
 ) <fig:harness>
 
-After each run the warehouse is validated. The structural check requires exit code zero, a non-empty fact table and no fact rows that reference a missing dimension row. The deep check compares a fingerprint of the warehouse with that of a reference run of the original sequential implementation, the oracle. Surrogate keys depend on insertion order, so parallel runs cannot be compared row by row. Instead, one SQL query returns the row count and the sum of 64-bit hashes of every dimension row without its surrogate key and of every fact row joined to its dimensions on business keys. Since a sum does not depend on row order, neither does the fingerprint. A run whose fingerprint differs from the oracle is marked invalid.
+After each run, the warehouse is validated, and a fingerprint of its content is stored with the result. The structural check requires exit code zero, a non-empty fact table and no fact rows that reference a missing dimension row. Finally, a deep check compares the fingerprint of the warehouse with that of a reference run of the original sequential benchmark, the _oracle_. Surrogate keys depend on insertion order, so parallel runs cannot be compared row by row. Instead, one SQL query returns the row count and the sum of 64-bit hashes of every dimension row without its surrogate key and of every fact row joined to its dimensions on business keys. Since a sum does not depend on row order, neither does the fingerprint. A run whose fingerprint differs from the oracle is marked invalid.
 
-This validation exposed a bug in pygrametl's multiprocessing implementation, where a commit could overtake queued INSERT statements and leave fact rows without a matching page row. We fixed it before taking the reported measurements.
+This validation uncovered a concurrency bug in pygrametl's `SharedConnectionWrapperClient`: `commit()` enqueued the commit command before waiting for worker processes to finish flushing their remaining operations, allowing trailing dimension inserts to be omitted from the committed transaction and leaving orphaned fact rows. We fixed this by joining the worker processes prior to enqueuing the commit, and took all reported measurements with the patched code.
 
 == Parameter Tuning
 #figure(
@@ -63,7 +96,7 @@ This validation exposed a bug in pygrametl's multiprocessing implementation, whe
 
 The implementations expose four parameters that affect throughput. The batch and queue sizes control how many rows the decoupled dimension and fact tables and the `ProcessSource` keep in flight, the bulk size controls how many fact rows are accumulated before a `COPY`, and the fetch size controls how many source rows are retrieved per database round trip. The Jython implementations additionally take a JVM heap size.
 
-These parameters depend on workload size. A bulk size larger than the fact table cannot be distinguished from a smaller one that fits in a single load, and the queue and batch sizes determine how many rows remain in flight. We tune at 100 pages (4.5 million fact rows), where every level is observable, and use the selected configuration for the smaller page sizes.
+These parameters depend on workload size. A bulk size larger than the fact table cannot be distinguished from a smaller one that fits in a single load, and the queue and batch sizes determine how many rows remain in flight. We tune at 100 webpages (4.5 million fact rows), where every level is observable, and use the selected configuration for the smaller workloads.
 
 A full Cartesian product of all levels would require 2,432 configurations across all modes, or 4,864 timed runs at two repetitions. We use coordinate descent instead. Each pass visits the parameters in shuffled order. For one parameter, every level is run twice with the other parameters fixed, and the level with the lowest median wall time is selected. The search stops when a pass changes no parameter, or after three passes. We then select, from all configurations measured at least four times, the one with the lowest median wall time. The selected configuration is rerun twice to obtain a final median; these runs do not alter the selection. Across all modes, the procedure requires at most 996 timed runs for the search plus 26 for the final measurement.
 

@@ -2,6 +2,8 @@
 #show: abbr.show-rule
 #include "abbr.typ"
 
+#abbr.config(style: it => it)
+
 #import "lib.typ": project
 
 #set page(paper: "a4", margin: (x: 2cm, y: 2.5cm), numbering: "1")
