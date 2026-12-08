@@ -8,12 +8,12 @@ As illustrated in @fig-execution-models, subinterpreters run within a single pro
 
 Integrating subinterpreters into `pygrametl` would require changes to its existing parallel architecture. Before undertaking these changes, we developed five standalone microbenchmarks to investigate whether subinterpreters are a suitable alternative to multiprocessing. The experiments were selected to reflect operations relevant to `pygrametl`'s parallel execution, allowing their performance characteristics to be evaluated independently of a complete @ETL workflow:
 
-- *Data transport:* Transfer of different data types and payload sizes through queues and pipes.
-- *Task distribution:* Distribution of computational tasks among workers and collection of results.
-- *Dictionary transport:* Transfer of dictionaries with varying numbers of attributes, representing pygrametl rows, with results shown in @fig:dict-transfer.
-- *CPU scalability:* Parallel execution of CPU-bound row transformations.
-- *Initialisation:* Creation and termination costs of processes and subinterpreters.
++ *Data transport:* Transfer of different data types and payload sizes through queues and pipes.
++ *Task distribution:* Distribution of computational tasks among workers and collection of results.
++ *Dictionary transport:* Transfer of dictionaries with varying numbers of attributes, representing pygrametl rows, with results shown in @fig:dict-transfer.
++ *CPU scalability:* Parallel execution of CPU-bound row transformations.
++ *Initialisation:* Creation and termination costs of processes and subinterpreters.
 
-The experiments are conducted with up to eight workers, with each configuration repeated ten times to provide a statistical basis for comparing performance and assessing variability between runs. Where applicable, workers are initialised before timing and reused to separate workload execution from initialisation costs.
+The experiments are conducted with up to eight workers, with each configuration repeated ten times to provide a statistical basis for comparing performance and assessing variability between runs. The task-distribution and CPU-scalability benchmarks reuse a worker set created before timing, so that measurements reflect steady-state performance; the transport benchmarks create a fresh consumer per message batch, and initialisation is measured separately.
 
 While the microbenchmarks indicate benefits in task distribution and memory consumption, subinterpreters introduce greater overhead when transferring dictionaries and initialising interpreters. Integrating subinterpreters into `pygrametl` would require changes to worker management, communication between workers and the initialisation of objects within isolated interpreters. Given these required changes and the importance of dictionary transfer in `pygrametl`, we decided not to pursue a subinterpreter-based implementation.
