@@ -83,22 +83,23 @@ This validation uncovered a concurrency bug in pygrametl's `SharedConnectionWrap
     align: (left, left),
     stroke: none,
     table.hline(),
-    table.header[*Parameter*][*Levels*],
+    table.header[*Parameter*][*Values*],
     table.hline(),
     [`batchsize`], [250, 500, 1000, 2500],
     [`queuesize`], [10, 50, 100, 200],
     [`bulksize`], [50k, 100k, 250k, 500k],
     [`fetchsize`], [1k, 5k, 20k, 100k],
-    [`@JVM heap`], [4g, 6g, 8g],
+    table.hline(stroke: 0.3pt),
+    [`-Xmx`], [4g, 6g, 8g],
     table.hline(),
   ),
-  caption: [Tuning levels.],
+  caption: [Tuning values.],
 ) <tab:tuning>
 
-@tab:tuning shows the parameters tuned for throughput. The `batchsize` and `queuesize` parameters control how many rows the decoupled dimension, fact table and the `ProcessSource` keep in flight, `bulksize` controls how many fact rows accumulate before a `COPY`, and `fetchsize` controls how many source rows are retrieved per database round trip. The Jython benchmarks additionally take a @JVM heap size.
+@tab:tuning shows the parameters investigated for throughput. The `batchsize` and `queuesize` parameters control how many rows the decoupled dimension, fact table, and `ProcessSource` keep buffered in memory. `bulksize` controls how many fact rows accumulate before a `COPY`, while `fetchsize` controls how many source rows are retrieved per database round trip. Unlike these application-level parameters configured in code, `-Xmx` is passed as a command-line argument to the @JVM to set the maximum heap size for the Jython benchmarks.
 
-These parameters depend on workload size. A `bulksize` larger than the fact table cannot be distinguished from a smaller one that fits in a single load, and the `queuesize` and `batchsize` parameters determine how many rows remain in flight. We therefore tune at 100 webpages (4.5 million fact rows), the largest workload, and use the selected configuration for the smaller workloads.
+The candidate values in @tab:tuning were chosen based on preliminary runs during development and to evaluate a broad range of configurations. Because optimal values depend on workload size, we tune at 4.5 million fact rows, the largest workload, and use the selected configuration for the smaller workloads.
 
-Testing all combinations is not feasible within a practical timeframe: depending on which parameters each of the 13 benchmarks exposes, the full Cartesian product spans 2,432 configurations, or 4,864 timed runs at two repetitions. Because each trial resets the warehouse and processes 4.5 million rows, small increases in repetitions or passes multiply total tuning time rapidly. We therefore use coordinate descent, tuning one parameter at a time while holding the others fixed. A pass visits the parameters in shuffled order, runs each level twice to guard against single-run jitter without making the search prohibitive, and keeps the level with the lowest median wall time before moving on. Each trial follows the harness procedure (@fig:harness), with a fresh subprocess and a reset warehouse. Passes repeat until one changes no parameter or a cap of three passes is reached, which bounds worst-case tuning cost to 996 runs and prevents cycling on noisy ties. The trade-off is that coordinate descent finds a local optimum and does not jointly tune interacting parameters such as `batchsize` and `queuesize`, though revisiting parameters across passes partly compensates. Because the current best configuration is re-evaluated as subsequent parameters are swept, final selection considers only configurations measured at least four times (filtering out lucky two-run outliers) and picks the one with the lowest median wall time.
+Testing all combinations is infeasible: across the 13 benchmarks, exhaustive search spans 2,432 configurations (4,864 runs at two repetitions). We therefore use Coordinate Descent @wright2015coordinate, tuning one parameter at a time while holding the others fixed. A pass visits all exposed parameters of a benchmark in randomized order; for each parameter, every candidate value is run twice following @fig:harness to mitigate single-run jitter, and the value with the lowest median wall time is retained. Passes repeat until a pass makes no changes or a cap of three passes is reached, which bounds worst-case cost to 996 runs and suffices given the two to five discrete parameters per benchmark. The trade-off is that Coordinate Descent finds a local optimum and does not jointly tune interacting parameters such as `batchsize` and `queuesize`. Because an incumbent configuration is re-evaluated as subsequent parameters are tuned, final selection considers only configurations measured at least four times and selects the one with the lowest median wall time.
 
-Configuration choice is benchmark-dependent. Across the sequential and sequential async benchmarks, the per-benchmark spread between the best and worst tested configuration ranges from 43% to 75%, with a median of 55%. The six decoupled CPython benchmarks range from 10% to 27% (median 19%), the two Jython benchmarks range from 6% to 12% (median 9%), and pipeline sequential is 9%. These values are exploratory: each configuration was measured twice per sweep, not in a controlled paired experiment. The per-benchmark values are given in @tab:tuning-sensitivity and the configurations selected by the tuning procedure are given in @tab:tuning-selected.
+@tab:tuning-sensitivity gives the tuning sensitivity and @tab:tuning-selected gives the configurations selected by the tuning procedure. Across the sequential and sequential async benchmarks, the per-benchmark spread between the best and worst tested configuration ranges from 43% to 75%. The six parallel CPython benchmarks range from 10% to 27%, the two Jython benchmarks are 6% and 12%, and pipeline sequential is 9%.

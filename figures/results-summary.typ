@@ -41,9 +41,13 @@
   table(
     columns: (1fr, auto, auto, auto, auto, auto),
     stroke: none,
-    align: (left, left, right, right, right, right),
+    align: (x, y) => if y == 0 {
+      (left + horizon, left + horizon, center, center, center, center).at(x)
+    } else {
+      (left, left, right, right, right, right).at(x)
+    },
     table.hline(),
-    table.header[*Benchmark*][*Runtime*][*Time (s)*][*Speedup (x)*][*Peak PSS (MB)*][*CPU util. (%)*],
+    table.header[*Benchmark*][*Runtime*][*Time\ (s)*][*Speedup\ (x)*][*Peak PSS\ (MB)*][*CPU util.\ (%)*],
     table.hline(),
     ..body,
     table.hline(),
@@ -55,8 +59,6 @@
   placement: top,
   scope: "parent", // spans both columns
   caption: [
-    Results at 100-webpage workload (mean ± sample standard deviation over
-    30 runs). Speedup is the ratio of mean execution times relative to
-    `sequential`. CPU utilisation is relative to one core (100% = one fully used core).
+    Results at 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is the ratio of mean execution times relative to sequential. CPU utilisation is relative to one core (100% = one fully used core).
   ],
 ) <tab:summary>
