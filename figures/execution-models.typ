@@ -70,20 +70,20 @@
     spacing: 4pt,
 
     interpreter(
-      "Interpreter 1",
-      [Own GIL \ Worker thread],
+      "Main interpreter",
+      [Own GIL \ Thread],
       height: 40pt,
     ),
 
     interpreter(
-      "Interpreter 2",
-      [Own GIL \ Worker thread],
+      "Subinterpreter 1",
+      [Own GIL \ Thread],
       height: 40pt,
     ),
 
     interpreter(
-      "Interpreter 3",
-      [Own GIL \ Worker thread],
+      "Subinterpreter 2",
+      [Own GIL \ Thread],
       height: 40pt,
     ),
   ),
@@ -134,11 +134,6 @@
 
     // Execution models
     multiprocessing, subinterpreters, freethreading,
-
-    // Labels
-    text(size: 6.5pt)[Separate processes],
-    text(size: 6.5pt)[Isolated interpreters],
-    text(size: 6.5pt)[Shared interpreter],
   ),
   kind: image,
   caption: [Comparison of parallel execution models.],
