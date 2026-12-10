@@ -73,6 +73,7 @@
   #include "chapters/experiment.typ"
   #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"
+  #include "chapters/discussion.typ"
   #include "chapters/relatedworks.typ"
   #include "chapters/conclusion.typ"
   #include "chapters/futurework.typ"
