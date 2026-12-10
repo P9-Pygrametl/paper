@@ -16,8 +16,7 @@
 #set par(justify: false)
 #align(center)[
   #text(15pt, weight: "bold")[
-    Can Modern Python Make pygrametl Faster? \
-    Exploring Async/Await, Subinterpreters, and Free-Threading
+    Can Modern Python Make pygrametl Faster?
   ]
   #v(1.4em)
 
