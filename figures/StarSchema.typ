@@ -22,7 +22,7 @@
         right: c-border,
       ),
       align: center + horizon,
-      text(fill: white, size: 6.5pt, weight: "bold", label),
+      text(fill: white, size: 8pt, weight: "bold", label),
     )
   }
 }
@@ -47,12 +47,12 @@
       fill: accent,
       align: center,
       inset: (x: 5pt, y: 3.5pt),
-      text(fill: white, weight: "bold", size: 6.5pt, hyphenate: false, title),
+      text(fill: white, weight: "bold", size: 8pt, hyphenate: false, title),
     ),
     ..rows
       .map(((key, col)) => (
         badge-cell(key),
-        text(size: 7.2pt, fill: rgb("#111827"), hyphenate: false, col),
+        text(size: 8pt, fill: rgb("#111827"), hyphenate: false, col),
       ))
       .flatten(),
   )

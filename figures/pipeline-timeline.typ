@@ -62,4 +62,4 @@
   }),
   kind: image,
   caption: [Sequential and pipelined execution over time (not to scale).],
-) <fig-timeline>
+) <fig:pipeline>
