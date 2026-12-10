@@ -1,5 +1,5 @@
-= Related Works <relatedworks>
-This paper relates to programmatic @ETL frameworks, in-process analytical query engines, and multi-core concurrency mechanisms in CPython. Together, these areas frame the trade-offs between row-oriented Python @ETL abstractions, inter-process communication overhead, and client-server database interaction.
+= Related Work <relatedworks>
+This paper relates to programmatic @ETL frameworks, in-process analytical query engines, and multi-core parallel mechanisms in CPython. Together, these areas frame the trade-offs between row-oriented Python @ETL abstractions, inter-process communication overhead, and client-server database interaction.
 
 == pygrametl
 Thomsen and Pedersen introduced pygrametl as an alternative to graphical @ETL workflows, providing programmatic Python abstractions for data sources, fact tables, and slowly changing or snowflaked dimensions @Thomsen2009pygrametl. They subsequently extended the framework to support task and data parallelism through decoupled table proxies, split points, and parallel dimension lookups, relying on CPython multiprocessing to bypass the @GIL and multithreading in Jython @Pygrametl2011. Later revisions consolidated pygrametl with bulk-loading abstractions for fact and dimension tables @Thomsen2018Programmatic and introduced Drawn Table Testing alongside broader data-source integrations to simplify automated verification of @ETL flows @Jensen2021pygrametl.

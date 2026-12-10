@@ -2,7 +2,7 @@
 == Benchmark Harness
 To evaluate the effectiveness of each approach, we capture both execution timing and resource consumption across the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilisation shows how effectively the cores are used.
 
-Memory footprint is also important because the concurrency models differ sharply in overhead: multiprocessing duplicates pages as workers modify inherited objects, Jython carries the footprint of a @JVM, and threads share a single address space. Because a run may consist of a single @JVM process or a parent process with multiple workers, both CPU time and memory must be aggregated across the entire process tree. We use Peak @PSS as our memory metric.
+Memory footprint is important because the concurrency models differ in overhead: multiprocessing duplicates pages as workers modify inherited objects, Jython carries the footprint of a @JVM, and threads share a single address space. Because a run may consist of a single @JVM process or a parent process with multiple workers, both CPU time and memory must be aggregated across the entire process tree. We use Peak @PSS as our memory metric.
 
 #place(
   bottom + center,
@@ -36,7 +36,7 @@ Beyond the metrics in @tab:metrics, the harness must run each benchmark in an is
 
 We evaluated _pyperf_ @pyperf, _pytest-benchmark_ @pytest-benchmark, and _perftester_ @perftester against these requirements, but none satisfy all of them. _pytest-benchmark_ and _perftester_ measure Python callables, and _perftester_ documents that it does not support multiple threads or processes @perftester. _pyperf_'s command mode times an external program and reports its maximum @RSS @pyperf, but not @PSS or tree-wide CPU time. None of the tools resets the warehouse or checks that each run produces the same output, so using one would still have left the experiment-specific work as custom code.
 
-We therefore built _run\_all_, a small Python package that orchestrates each benchmark run as shown in @fig:harness. For a given workload, it generates the source data once, resets the warehouse by dropping and recreating its schema before each run, and executes the benchmark under test as a fresh subprocess. During execution, it collects the metrics in @tab:metrics across the subprocess tree and stores them in SQLite. The PostgreSQL servers run in separate containers outside this tree, so their CPU time and memory are not included in the measurements.
+We therefore built _run\_all_, a small Python module that orchestrates each benchmark run as shown in @fig:harness. For a given workload, it generates the source data once, resets the warehouse by dropping and recreating its schema before each run, and executes the benchmark under test as a fresh subprocess. During execution, it collects the metrics in @tab:metrics across the subprocess tree and stores them in SQLite. The PostgreSQL servers run in separate containers outside this tree, so their CPU time and memory are not included in the measurements.
 
 #figure(
   canvas(length: 1cm, {
