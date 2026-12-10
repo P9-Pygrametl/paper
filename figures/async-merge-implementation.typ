@@ -33,5 +33,8 @@
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Excerpt from `AsyncMergeJoiningSource`.],
+  caption: [
+    Excerpt from
+    #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/asyncdatasources.py#L188-L199")[[AsyncMergeJoiningSource]].
+  ],
 ) <lst-async-merge-implementation>

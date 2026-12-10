@@ -29,5 +29,8 @@
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Excerpt from `MergeJoiningSource`.],
+  caption: [
+    Excerpt from
+    #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/datasources.py#L367-L374")[[MergeJoiningSource]].
+  ],
 ) <lst-merge-implementation>

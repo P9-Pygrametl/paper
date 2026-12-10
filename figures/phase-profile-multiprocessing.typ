@@ -106,7 +106,6 @@
   ],
   caption: [
     Distribution of measured wall-clock time across
-    @ETL phases using multiprocessing for 100 pages.
-    Data generation and schema reset are excluded.
+    @ETL phases using multiprocessing.
   ],
 ) <fig-phase-profile-multiprocessing>

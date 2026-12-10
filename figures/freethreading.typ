@@ -60,5 +60,5 @@
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Execution backend selection in `pygrametl.parallel`.],
+  caption: [Execution backend selection in #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/parallel.py#L41")[[pygrametl.parallel]].],
 ) <lst-freethreading>

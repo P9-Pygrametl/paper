@@ -104,9 +104,7 @@
     )
   ],
   caption: [
-    Distribution of total ETL wall-clock time across phases for 100 pages
-    without artificial source latency. Data generation and schema reset are
-    excluded. Initialisation, commit and connection closure are omitted due to
-    negligible durations, while remaining unattributed time is included as other.
+    Distribution of measured wall-clock time across
+    @ETL phases in the sequential implementation.
   ],
 ) <fig-phase-profile>

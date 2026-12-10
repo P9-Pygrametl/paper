@@ -82,5 +82,9 @@
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Prefetching and yielding rows in `AsyncSQLSource`. Ellipses indicate omitted code.],
+  caption: [
+    Prefetching and yielding rows in
+    #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/asyncdatasources.py#L56-L130")[[AsyncSQLSource]].
+    Ellipses indicate omitted code.
+  ],
 ) <lst-async-usage>
