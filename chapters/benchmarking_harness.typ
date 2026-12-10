@@ -76,7 +76,7 @@ Because a run may consist of a launcher process that spawns a @JVM child process
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Process-tree CPU time and Peak @PSS aggregation. Simplified excerpt of `measure.py`; error handling and RSS accounting are omitted.],
+  caption: [Process-tree CPU time and Peak @PSS aggregation. Simplified excerpt from #link("https://github.com/P9-Pygrametl/Workflow/blob/main/run_all/measure.py#L73-L148")[[measure.py]].],
 ) <lst:process-tree-measurement>
 
 We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric. Virtual Memory Size includes reserved address space that is not backed by physical RAM, such as the maximum virtual heap a @JVM reserves at startup. @RSS measures resident physical pages, but it counts shared pages in full for each process that maps them and therefore overstates memory when multiple processes share libraries or read-only pages. @PSS instead divides each shared page equally among the processes mapping it while counting private pages in full. Summing @PSS across the process tree therefore captures actual resident physical RAM for both single-process @JVM runs and multi-process worker trees.
