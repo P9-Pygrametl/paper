@@ -62,7 +62,6 @@
 #columns(2)[
   #include "chapters/abstract.typ"
   #include "chapters/intro.typ"
-  #include "chapters/relatedworks.typ"
   #include "chapters/background.typ"
   = Approaches to Performance Optimisation <Methods>
   We investigate four approaches to improving the performance of `pygrametl`, addressing two distinct sources of overhead. Subinterpreters, free-threading and asynchronous programming were initially selected as part of the project scope to investigate how modern Python features could improve existing @ETL workflows. PostgreSQL pipeline mode was subsequently identified during the investigation of asynchronous database operations and included as an additional approach to performance optimisation.
@@ -73,6 +72,7 @@
   #include "chapters/experiment.typ"
   #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"
+  #include "chapters/relatedworks.typ"
   #include "chapters/conclusion.typ"
   #include "chapters/futurework.typ"
 
