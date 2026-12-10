@@ -55,7 +55,7 @@
     arrow,
     stage("Transform", "Clean, validate, and reshape rows"),
     arrow,
-    stage("Load", "Write fact rows"),
+    stage("Load", "Write facts"),
     arrow,
     stage("Data warehouse", "", fill: c-green),
   )),

@@ -3,7 +3,6 @@
 #show "SlowlyChangingDimension": it => raw(it.text)
 
 = Background
-
 This section introduces @ETL workflows in general, presents `pygrametl`, outlines the challenges of parallelizing @ETL workloads in Python, and describes how `pygrametl` currently supports parallel execution via `multiprocessing` in CPython and multithreading in Jython.
 
 == ETL Workflows <etlworkflows>
@@ -15,7 +14,7 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 
 *Transform:* Each row is cleaned, validated, and reshaped to conform to a common schema. Rows may be filtered or joined, inconsistencies and duplicates resolved, and attributes such as surrogate keys or aggregates derived. Transformation is mostly CPU-bound, but becomes I/O-bound when a stage has to look up a value in a dimension table or a remote cache. A dimension table holds the descriptive attributes that give context to facts.
 
-*Load:* The transformed rows are written to the data warehouse as fact rows. A fact row is a measurement or event being analysed, stored in a fact table that references the dimension tables. Loading is mostly I/O-bound, since each fact row results in a database insert or a bulk load, although maintaining caches and allocating surrogate keys adds CPU work.
+*Load:* The transformed rows are written to the data warehouse as facts. A fact is a measurement or event being analysed, stored in a fact table that references the dimension tables. Loading is mostly I/O-bound, since each fact results in a database insert or a bulk load, although maintaining caches and allocating surrogate keys adds CPU work.
 
 == pygrametl
 `pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. Unlike GUI-based @ETL tools such as Apache Hop @ApacheHop, `pygrametl` expresses @ETL workflows directly in Python, giving developers programmatic control and access to Python's ecosystem. Rows are represented uniformly as Python `dict` objects mapping attribute names to values. The abstractions are grouped by the three stages of an @ETL workflow, shown in @fig-pygrametl-workflow and described below.
@@ -29,7 +28,7 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 Transformation happens in Python code, that transform rows as they are read from a source, and in the dimension objects, which map the attribute values of a source row to members of a dimension table. Because a row is a `dict`, transformations are ordinary Python code and can draw on the entire Python ecosystem. `Dimension` provides `lookup()`, `insert()`, and `ensure()` for a dimension table without caching, where `ensure()` looks a member up by its natural key and inserts it if it does not exist. `CachedDimension` keeps lookups in memory to reduce database round trips, `SnowflakedDimension` spreads a dimension over several tables, and @SCD automates Type 1 and Type 2 versioning. As missing members are inserted by `ensure()` and `scdensure()`, this stage also writes to the dimension tables.
 
 *Load:* 
-`FactTable` models the insertion of fact rows into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BatchFactTable` buffers inserts into batches, and `BulkFactTable` loads rows from a temporary file through a bulk loader.
+`FactTable` models the insertion of fact into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BulkFactTable` loads rows from a temporary file through a bulk loader.
 
 
 == Parallelism in Python <parallelism>
