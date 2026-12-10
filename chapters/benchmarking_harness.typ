@@ -5,9 +5,9 @@
 == Benchmark Harness
 To evaluate the effectiveness across the sequential, asynchronous, multiprocessing, free-threaded, pipelined, and Jython approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilisation shows how effectively the cores are used.
 
-Memory footprint is also important because the concurrency models differ in memory overhead. Multiprocessing spawns separate operating system processes that duplicate memory pages as workers modify inherited objects. Jython executes inside a @JVM, which incurs a high baseline memory footprint from the virtual machine and its libraries, but its worker threads share a single address space and avoid duplicating data across processes. Free-threaded CPython worker threads likewise share a single address space within one process, avoiding both multi-process page duplication and @JVM startup overhead.
+Memory footprint is also important because the concurrency models differ in memory overhead. Multiprocessing spawns separate operating system processes that duplicate memory pages as workers modify inherited objects. Jython executes inside a @JVM, which incurs a high baseline memory footprint from the virtual machine and its libraries, but its workers share a single address space and avoid duplicating data across workers. Free-threaded CPython workers likewise share a single address space within one process, avoiding both multi-process page duplication and @JVM startup overhead.
 
-Because a run may consist of a launcher process that spawns a @JVM child process, a single multithreaded process, or a parent process with multiple worker processes, we aggregate both CPU time and memory across the entire process tree. @lst:process-tree-measurement shows how the harness queries `RUSAGE_CHILDREN` for cumulative descendant CPU time and polls `psutil` every 50 ms to sum @PSS across the active process tree. Because `time.sleep` runs after each traversal of `/proc`, the actual sampling period is 50 ms plus tree-traversal latency, which makes Peak @PSS a lower bound and may slightly skew wall time.
+Because a run may consist of a launcher process that spawns a @JVM child process, a single multithreaded process, or a parent process with multiple workers, we aggregate both CPU time and memory across the entire process tree. @lst:process-tree-measurement shows how the harness queries `RUSAGE_CHILDREN` for cumulative descendant CPU time and polls `psutil` every 50 ms to sum @PSS across the active process tree. Because `time.sleep` runs after each traversal of `/proc`, the actual sampling period is 50 ms plus tree-traversal latency, which makes Peak @PSS a lower bound and may slightly skew wall time.
 
 #figure(
   block(
@@ -18,8 +18,18 @@ Because a run may consist of a launcher process that spawns a @JVM child process
       #line-num-start.update(73)
       ```python
       def tree_memory_bytes(root_pid):
+      ```
+
+      #line-num-start.update(80)
+      ```python
           root = psutil.Process(root_pid)
-          processes = [root] + root.children(recursive=True)
+          processes = [root] + root.children(
+              recursive=True
+          )
+      ```
+
+      #line-num-start.update(85)
+      ```python
           total_pss = 0
           for process in processes:
               try:
@@ -27,6 +37,10 @@ Because a run may consist of a launcher process that spawns a @JVM child process
                   total_pss += info.pss
               except PSUTIL_ERRORS:
                   pass
+      ```
+
+      #line-num-start.update(97)
+      ```python
           return total_pss, ...
       ```
 
@@ -61,7 +75,7 @@ Because a run may consist of a launcher process that spawns a @JVM child process
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Process-tree CPU time and Peak @PSS aggregation. Simplified excerpt of `measure.py`; error handling and RSS accounting are omitted],
+  caption: [Process-tree CPU time and Peak @PSS aggregation. Simplified excerpt of `measure.py`; error handling and RSS accounting are omitted.],
 ) <lst:process-tree-measurement>
 
 We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric. Virtual Memory Size includes reserved address space that is not backed by physical RAM, such as the maximum virtual heap a @JVM reserves at startup. @RSS measures resident physical pages, but it counts shared pages in full for each process that maps them and therefore overstates memory when multiple processes share libraries or read-only pages. @PSS instead divides each shared page equally among the processes mapping it while counting private pages in full. Summing @PSS across the process tree therefore captures actual resident physical RAM for both single-process @JVM runs and multi-process worker trees.
@@ -94,7 +108,7 @@ We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric
   ],
 )
 
-Beyond the metrics in @tab:metrics, the harness must run each benchmark in an isolated subprocess, reset the warehouse before each run, and verify that the output matches the sequential benchmark. Process isolation prevents interpreter state, memory fragmentation, or lingering worker threads from leaking across runs and ensures that CPU time and Peak @PSS are attributed to a single execution.
+Beyond the metrics in @tab:metrics, the harness must run each benchmark in an isolated subprocess, reset the warehouse before each run, and verify that the output matches the sequential benchmark. Process isolation prevents interpreter state, memory fragmentation, or lingering workers from leaking across runs and ensures that CPU time and Peak @PSS are attributed to a single execution.
 
 We evaluated _pyperf_ @pyperf, _pytest-benchmark_ @pytest-benchmark, and _perftester_ @perftester against our harness requirements, but none satisfy all of them. _pytest-benchmark_ and _perftester_ measure Python callables, and _perftester_ documents that it does not support multiple threads or processes @perftester. _pyperf_'s command mode times an external program and reports its maximum @RSS @pyperf, but not @PSS or tree-wide CPU time. None of the tools resets the warehouse or checks that each run produces the same output, so using one would still have left the experiment-specific work as custom code.
 
@@ -104,64 +118,119 @@ We therefore built _run\_all_, a small Python package that executes each benchma
   canvas(length: 1cm, {
     import draw: *
 
-    // Host OS container
-    rect((0, 0), (8.2, 4.9), stroke: 0.7pt + luma(100), radius: 3pt, name: "host")
-    content((0.25, 4.6), anchor: "west", text(size: 7.5pt, weight: "bold")[Host OS: Ubuntu 26.04.1 LTS])
+    let navy = rgb("#17253a")
+    let teal = rgb("#5b7a75")
 
-    // Benchmark Harness
-    rect((0.35, 3.2), (7.85, 4.25), fill: luma(245), stroke: 0.6pt, radius: 2pt, name: "harness")
-    content((4.1, 3.72), align(center, text(
-      size: 7pt,
-    )[*Benchmark Harness*\ `RUSAGE_CHILDREN` CPU time and 50 ms `psutil` @PSS sampling]))
+    // A card with a coloured header strip, like the star-schema tables
+    // A card with a coloured header strip, like the star-schema tables
+    let card(x0, y0, x1, y1, head-h, head-fill, title, body) = {
+      rect((x0, y1 - head-h), (x1, y1), fill: head-fill, stroke: 0.8pt + navy)
+      rect((x0, y0), (x1, y1 - head-h), fill: white, stroke: 0.8pt + navy)
+      content(
+        ((x0 + x1) / 2, y1 - head-h / 2),
+        text(
+          fill: white,
+          weight: "bold",
+          size: 8pt,
+          hyphenate: false,
+          top-edge: "cap-height",
+          bottom-edge: "baseline",
+          title,
+        ),
+      )
+      content(
+        ((x0 + x1) / 2, (y0 + y1 - head-h) / 2),
+        align(center, text(size: 8pt, hyphenate: false, top-edge: "cap-height", bottom-edge: "baseline", body)),
+      )
+    }
 
-    // Measured Process Tree boundary
-    rect(
-      (0.35, 0.3),
-      (7.85, 2.55),
-      stroke: (paint: rgb("#2b5c8f"), thickness: 0.8pt, dash: "dashed"),
-      radius: 2pt,
-      name: "tree",
+    let arrow-mark = (size: 0.15, fill: black)
+
+    // Harness
+    card(
+      0,
+      5.5,
+      8,
+      6.7,
+      0.45,
+      navy,
+      [Benchmark harness],
+      [Measures CPU time and peak @PSS],
     )
-    content((0.55, 2.3), anchor: "west", text(size: 7pt, fill: rgb("#2b5c8f"), weight: "bold")[Measured Process Tree])
 
-    // Single generic ETL workload block
-    rect((0.65, 0.55), (7.55, 1.95), fill: white, stroke: 0.5pt, radius: 2pt, name: "etl")
-    content((4.1, 1.25), align(center, text(
-      size: 7pt,
-    )[*@ETL Process Tree*\ Root interpreter process\ and any descendant processes]))
+    // Measured region
+    rect((0, 2.1), (8, 4.9), stroke: (paint: teal, thickness: 0.9pt, dash: "dashed"))
+    content((0.25, 4.65), anchor: "west", text(
+      size: 8pt,
+      weight: "bold",
+      hyphenate: false,
+    )[Measured process tree])
 
-    // Unmeasured Docker container
-    rect((0, -1.55), (8.2, -0.55), fill: luma(248), stroke: 0.7pt + luma(100), radius: 3pt, name: "docker")
-    content((4.1, -1.05), align(center, text(
-      size: 7pt,
-    )[*Unmeasured Docker Container*\ PostgreSQL 18.6 database server]))
+    // Mini process tree: root with children
+    rect((3.0, 3.65), (5.0, 4.2), fill: teal, stroke: 0.8pt + teal)
+    content((4.0, 3.925), text(size: 8pt, fill: white, weight: "bold", hyphenate: false)[Root process])
+    line((4.0, 3.65), (4.0, 3.3), stroke: 0.8pt)
+    line((1.4, 3.3), (6.6, 3.3), stroke: 0.8pt)
+    for x in (1.4, 4.0, 6.6) {
+      line((x, 3.3), (x, 2.95), stroke: 0.8pt)
+      rect((x - 1.0, 2.4), (x + 1.0, 2.95), fill: white, stroke: 0.8pt + teal)
+      content((x, 2.675), text(size: 7.5pt, hyphenate: false)[Child process])
+    }
 
-    // Arrows
-    line("harness.south", "tree.north", mark: (end: ">", size: 4pt, fill: black), stroke: 0.6pt)
-    content((4.3, 2.88), anchor: "west", text(size: 6.5pt, fill: luma(80))[Spawns and samples])
+    // Database containers, outside the measured region
+    card(0, 0.3, 3.8, 1.5, 0.45, navy, [Source database], [Unmeasured PostgreSQL\ in Docker])
+    card(4.2, 0.3, 8, 1.5, 0.45, navy, [Warehouse database], [Unmeasrued PostgreSQL\ in Docker])
 
-    line("tree.south", "docker.north", mark: (start: ">", end: ">", size: 4pt, fill: black), stroke: 0.6pt)
-    content((4.3, -0.28), anchor: "west", text(size: 6.5pt, fill: luma(80))[Localhost TCP via `psycopg-c` or JDBC])
+    // Arrows and labels
+    line((4, 5.5), (4, 4.9), mark: (end: ">", ..arrow-mark), stroke: 0.8pt)
+    content((4.25, 5.2), anchor: "west", text(size: 7.5pt, hyphenate: false)[spawns and samples])
+
+    // Source database to process tree (extract)
+    line((1.9, 1.5), (1.9, 2.1), mark: (end: ">", ..arrow-mark), stroke: 0.8pt)
+    content((2.15, 1.8), anchor: "west", text(size: 7.5pt, hyphenate: false)[extract])
+
+    // Process tree to warehouse (load)
+    line((6.1, 2.1), (6.1, 1.5), mark: (end: ">", ..arrow-mark), stroke: 0.8pt)
+    content((6.35, 1.8), anchor: "west", text(size: 7.5pt, hyphenate: false)[load])
   }),
-  caption: [Evaluation architecture showing the benchmark harness, the measured @ETL process tree, and the isolated PostgreSQL container.],
+  caption: [Evaluation architecture. The harness measures the ETL process tree. The PostgreSQL containers run outside it and are not measured.],
 ) <fig:eval-architecture>
 
 #figure(
   canvas(length: 1cm, {
     import draw: *
 
-    let node(y, name, body) = {
-      rect((-2.6, y - 0.35), (1.6, y + 0.35), name: name, stroke: 0.6pt)
-      content((-0.5, y), text(size: 9pt, body))
-      content((2.7, y), "")
+    let c-fact = rgb("#17253a")
+    let c-border = rgb("#17253a")
+    let measured-step = rgb("#5b7a75")
+    let c-dim = rgb("#3c4654")
+
+    // Loop steps are filled navy, steps outside the loop are outlined,
+    // and the measured step is accented with the teal from the badges.
+    let step(y, name, body, kind: "loop") = {
+      let (fill, line-col, txt-col) = if kind == "outer" {
+        (c-fact, c-fact, white)
+      } else if kind == "measure" {
+        (measured-step, measured-step, white)
+      } else {
+        (white, c-border, c-fact)
+      }
+      rect(
+        (-2.4, y - 0.35),
+        (2.4, y + 0.35),
+        name: name,
+        fill: fill,
+        stroke: 0.8pt + line-col,
+      )
+      content((0, y), text(fill: txt-col, weight: "bold", size: 8pt, hyphenate: false, body))
     }
 
-    node(0, "gen", [Generate source data])
-    node(-1.2, "reset", [Reset warehouse])
-    node(-2.4, "run", [Run and measure subprocess])
-    node(-3.6, "check", [Validate run])
-    node(-4.8, "save", [Save result])
-    node(-6.0, "oracle", [Compare with oracle])
+    step(0, "gen", [Generate source data], kind: "outer")
+    step(-1.2, "reset", [Reset warehouse])
+    step(-2.4, "run", [Run and measure subprocess], kind: "measure")
+    step(-3.6, "check", [Validate run])
+    step(-4.8, "save", [Save result])
+    step(-6.0, "oracle", [Compare with oracle], kind: "outer")
 
     for (a, b) in (
       ("gen", "reset"),
@@ -170,19 +239,28 @@ We therefore built _run\_all_, a small Python package that executes each benchma
       ("check", "save"),
       ("save", "oracle"),
     ) {
-      line(a + ".south", b + ".north", mark: (end: ">", size: 0.15), stroke: 0.6pt)
+      line(
+        a + ".south",
+        b + ".north",
+        mark: (end: ">", fill: c-dim, size: 0.15),
+        stroke: 0.8pt + c-dim,
+      )
     }
 
     // Loop over repeats and benchmarks
-    rect((-2.9, -5.25), (1.9, -0.75), stroke: (dash: "dashed", thickness: 0.5pt))
-    content((-3.15, -3.0), angle: 90deg, text(size: 9pt)[for each repeat and benchmark])
+    rect((-2.7, -5.25), (2.7, -0.75), stroke: (dash: "dashed", thickness: 0.6pt, paint: c-dim))
+    content(
+      (-2.95, -3.0),
+      angle: 90deg,
+      text(size: 8pt, fill: c-dim)[for each repeat and benchmark],
+    )
   }),
   caption: [Benchmark procedure for a single workload. Steps inside the dashed box repeat for every benchmark and repeat.],
 ) <fig:harness>
 
 After each run, the harness validates the warehouse and stores a fingerprint of its content with the result. The structural check requires exit code zero, a non-empty fact table, and no fact rows that reference a missing dimension row. Once all runs at a given workload have finished, a deep check compares the fingerprint of the warehouse with that of a reference run of the original sequential benchmark designated as the _oracle_. Surrogate keys depend on insertion order, so parallel runs cannot be compared row by row. Instead, one SQL query returns the row count and the sum of 64-bit hashes of every dimension row without its surrogate key and of every fact row joined to its dimensions on business keys. Since a sum does not depend on row order, neither does the fingerprint. A run whose fingerprint differs from the oracle is marked invalid.
 
-This validation uncovered a concurrency bug in pygrametl's `SharedConnectionWrapperClient`: `commit()` enqueued the commit command before waiting for worker processes to finish flushing their remaining operations, allowing trailing dimension inserts to be omitted from the committed transaction and leaving orphaned fact rows. We fixed this by joining the worker processes prior to enqueuing the commit and took all reported measurements with the patched code.
+This validation uncovered a concurrency bug in pygrametl's `SharedConnectionWrapperClient`: `commit()` enqueued the commit command before waiting for workers to finish flushing their remaining operations, allowing trailing dimension inserts to be omitted from the committed transaction and leaving orphaned fact rows. We fixed this by joining the workers prior to enqueuing the commit and took all reported measurements with the patched code.
 
 == Parameter Tuning
 #figure(
