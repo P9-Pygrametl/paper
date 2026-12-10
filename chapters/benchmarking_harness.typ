@@ -10,6 +10,7 @@ Memory footprint is also important because the concurrency models differ in memo
 Because a run may consist of a launcher process that spawns a @JVM child process, a single multithreaded process, or a parent process with multiple workers, we aggregate both CPU time and memory across the entire process tree. @lst:process-tree-measurement shows how the harness queries `RUSAGE_CHILDREN` for cumulative descendant CPU time and polls `psutil` every 50 ms to sum @PSS across the active process tree. Because `time.sleep` runs after each traversal of `/proc`, the actual sampling period is 50 ms plus tree-traversal latency, which makes Peak @PSS a lower bound and may slightly skew wall time.
 
 #figure(
+  placement: auto,
   block(
     width: 100%,
     inset: 5pt,
@@ -115,6 +116,7 @@ We evaluated _pyperf_ @pyperf, _pytest-benchmark_ @pytest-benchmark, and _perfte
 We therefore built _run\_all_, a small Python package that executes each benchmark under test as a fresh subprocess inside the measurement boundary shown in @fig:eval-architecture. The PostgreSQL servers run in separate containers outside the measured process tree, so their CPU time and memory are not included in the measurements. As shown in @fig:harness, _run\_all_ generates the source data once for a given workload, resets the warehouse by dropping and recreating its schema before each run, collects the metrics in @tab:metrics across the subprocess tree, and stores the results in SQLite.
 
 #figure(
+  placement: auto,
   canvas(length: 1cm, {
     import draw: *
 
@@ -179,7 +181,7 @@ We therefore built _run\_all_, a small Python package that executes each benchma
 
     // Database containers, outside the measured region
     card(0, 0.3, 3.8, 1.5, 0.45, navy, [Source database], [Unmeasured PostgreSQL\ in Docker])
-    card(4.2, 0.3, 8, 1.5, 0.45, navy, [Warehouse database], [Unmeasrued PostgreSQL\ in Docker])
+    card(4.2, 0.3, 8, 1.5, 0.45, navy, [Warehouse database], [Unmeasured PostgreSQL\ in Docker])
 
     // Arrows and labels
     line((4, 5.5), (4, 4.9), mark: (end: ">", ..arrow-mark), stroke: 0.8pt)
@@ -197,6 +199,7 @@ We therefore built _run\_all_, a small Python package that executes each benchma
 ) <fig:eval-architecture>
 
 #figure(
+  placement: auto,
   canvas(length: 1cm, {
     import draw: *
 
