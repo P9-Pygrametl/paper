@@ -3,6 +3,7 @@
 #show "SlowlyChangingDimension": it => raw(it.text)
 
 = Background
+
 This section introduces @ETL workflows in general, presents `pygrametl`, outlines the challenges of parallelizing @ETL workloads in Python, and describes how `pygrametl` currently supports parallel execution via `multiprocessing` in CPython and multithreading in Jython.
 
 == ETL Workflows <etlworkflows>
@@ -29,6 +30,7 @@ Transformation happens in Python code, that transform rows as they are read from
 
 === Load
 `FactTable` models the insertion of fact rows into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BatchFactTable` buffers inserts into batches, and `BulkFactTable` loads rows from a temporary file through a bulk loader.
+
 
 == Parallelism in Python <parallelism>
 To exploit the @ETL workflow structure on multi-core CPUs, workflows require both task and data parallelism. Task parallelism lets independent stages run in parallel, while data parallelism spreads the rows of a single stage across multiple workers @Pygrametl2011, which is either a process, thread, or coroutine that executes tasks concurrently. GUI-based @ETL tools such as Apache Hop configure a workflow visually as a pipeline of connected transforms, one per extract, transform, or load operation, and start every transform in its own thread by default, with the option to increase the number of copies of a transform so that its rows are spread over several threads @ApacheHop.
