@@ -1,39 +1,5 @@
-#let line-num-start = state("line-num-start", 1)
-#let line-num-step = state("line-num-step", 1)
-#let line-num-enabled = state("line-num-enabled", true)
-
-#show raw.where(block: true): it => context {
-  if not line-num-enabled.get() { return it }
-  let start = line-num-start.get()
-  let step = line-num-step.get()
-  let char-w = measure(raw("0")).width
-
-  grid(
-    columns: (auto, 1fr),
-    column-gutter: 0.8em,
-    row-gutter: 0.45em,
-    ..it
-      .lines
-      .map(line => {
-        let n = start + line.number - 1
-        let label = if calc.rem(n - start, step) == 0 [#n] else []
-        (
-          align(right, text(fill: luma(140), label)),
-          if line.text == "" { sym.zws } else {
-            let pos = line.text.position(regex("[^ ]"))
-            let spaces = if pos == none { 0 } else { pos }
-            if spaces == 0 {
-              line.body
-            } else {
-              let wrap = measure("0" * spaces).width
-              pad(left: wrap)[#sym.zws#h(-wrap)#line.body]
-            }
-          },
-        )
-      })
-      .flatten()
-  )
-}
+#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
+#show: numbered-listings
 
 == Pipeline Mode <pipeline_mode>
 
@@ -87,7 +53,7 @@ We implemented `PipelinedConnectionWrapper` as a subclass of `ConnectionWrapper`
   caption: [Statement queueing, row-return heuristic, and result synchronisation in `PipelinedConnectionWrapper`.],
 ) <lst:execute>
 
-The pipelined wrapper must coordinate with bulk loading and parallel execution. PostgreSQL's `COPY` command switches the connection into a dedicated streaming subprotocol and cannot run inside an active pipeline @PostgreSQLPipelineDocs. As shown in @lst:cursor, requesting a raw cursor via `cursor()` invokes `suspend_pipeline()`, which flushes pending writes and exits the pipeline context before a bulk loader runs `copy()`, while the next `execute()` or `executemany()` re-enters pipeline mode via `_ensure_pipeline()`. Similarly, `commit()` synchronises before delegating to `ConnectionWrapper.commit()`, because committing flushes any remaining buffered fact rows and may trigger a bulk load. In parallel workflows, wrapping `PipelinedConnectionWrapper` with `shareconnectionwrapper` lets decoupled dimension and fact workers submit their statements into a single shared pipeline.
+The pipelined wrapper must also coordinate with bulk loading. PostgreSQL's `COPY` command switches the connection into a dedicated streaming subprotocol and cannot run inside an active pipeline @PostgreSQLPipelineDocs. Bulk loaders obtain a raw cursor through `cursor()` to call `copy()`, so the wrapper overrides this method, as shown in @lst:cursor: `suspend_pipeline()` flushes pending writes and exits the pipeline context before the cursor is returned. This hooks into the existing bulk-loading path without modifying the loaders. Pipeline mode is re-entered lazily by `_ensure_pipeline()` on the next `execute()` or `executemany()`, so the cost is one synchronisation per bulk load. `commit()` also synchronises before delegating to `ConnectionWrapper.commit()`, so that all queued statements have executed, and any errors have surfaced, before the transaction is committed. In parallel workflows, `shareconnectionwrapper` runs the wrapper in a single dedicated worker, so wrapping `PipelinedConnectionWrapper` with it lets decoupled dimension and fact workers submit their statements into one shared pipeline.
 
 #figure(
   block(
@@ -100,20 +66,12 @@ The pipelined wrapper must coordinate with bulk loading and parallel execution. 
       ```python
       # In PipelinedConnectionWrapper
       def cursor(self):
-        self.suspend_pipeline()
-        return super().cursor()
-      ```
-
-      #line-num-start.update(88)
-      ```python
-      # In the bulk loader
-      with connection.cursor().copy(sql) as copy:
-        for chunk in iter(lambda: raw.read(1 << 20), b""):
-          copy.write(chunk)
+        self.suspend_pipeline() # flush, pipeline mode
+        return super().cursor() # COPY allowed now
       ```
     ],
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Leaving pipeline mode for `COPY` via `cursor()` in `PipelinedConnectionWrapper` and `pipelined_sequential` benchmark.],
+  caption: [Leaving pipeline mode in `cursor()` so that COPY can run.],
 ) <lst:cursor>
