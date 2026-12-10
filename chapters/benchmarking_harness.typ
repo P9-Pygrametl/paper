@@ -5,7 +5,7 @@
 == Benchmark Harness
 To evaluate the effectiveness across the sequential, asynchronous, multiprocessing, free-threaded, pipelined, and Jython approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilisation shows how effectively the cores are used.
 
-Memory footprint is also important because the concurrency models differ sharply in memory overhead. Multiprocessing spawns separate operating system processes that duplicate memory pages as workers modify inherited objects. Jython executes inside a @JVM, which incurs a high baseline memory footprint from the virtual machine and its libraries, but its worker threads share a single address space and avoid duplicating data across processes. Free-threaded CPython threads likewise share a single address space within one process, avoiding both multi-process page duplication and @JVM startup overhead.
+Memory footprint is also important because the concurrency models differ in memory overhead. Multiprocessing spawns separate operating system processes that duplicate memory pages as workers modify inherited objects. Jython executes inside a @JVM, which incurs a high baseline memory footprint from the virtual machine and its libraries, but its worker threads share a single address space and avoid duplicating data across processes. Free-threaded CPython worker threads likewise share a single address space within one process, avoiding both multi-process page duplication and @JVM startup overhead.
 
 Because a run may consist of a launcher process that spawns a @JVM child process, a single multithreaded process, or a parent process with multiple worker processes, we aggregate both CPU time and memory across the entire process tree. @lst:process-tree-measurement shows how the harness queries `RUSAGE_CHILDREN` for cumulative descendant CPU time and polls `psutil` every 50 ms to sum @PSS across the active process tree. Because `time.sleep` runs after each traversal of `/proc`, the actual sampling period is 50 ms plus tree-traversal latency, which makes Peak @PSS a lower bound and may slightly skew wall time.
 
@@ -61,10 +61,10 @@ Because a run may consist of a launcher process that spawns a @JVM child process
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Process-tree CPU time and Peak @PSS aggregation in `measure.py`.],
+  caption: [Process-tree CPU time and Peak @PSS aggregation. Simplified excerpt of `measure.py`; error handling and RSS accounting are omitted],
 ) <lst:process-tree-measurement>
 
-We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric. Virtual Memory Size includes reserved address space that is not backed by physical RAM, such as the maximum virtual heap a @JVM reserves at startup. @RSS measures committed physical pages, but it counts shared pages in full for each process that maps them and therefore overstates memory when multiple processes share libraries or read-only pages. @PSS instead divides each shared page equally among the processes mapping it while counting private pages in full. Summing @PSS across the process tree therefore captures actual resident physical RAM for both single-process @JVM runs and multi-process worker trees.
+We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric. Virtual Memory Size includes reserved address space that is not backed by physical RAM, such as the maximum virtual heap a @JVM reserves at startup. @RSS measures resident physical pages, but it counts shared pages in full for each process that maps them and therefore overstates memory when multiple processes share libraries or read-only pages. @PSS instead divides each shared page equally among the processes mapping it while counting private pages in full. Summing @PSS across the process tree therefore captures actual resident physical RAM for both single-process @JVM runs and multi-process worker trees.
 
 #place(
   bottom + center,
@@ -85,7 +85,7 @@ We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric
           [CPU time], [Processor time of the run, including all child processes],
           [Peak @PSS], [Maximum sampled sum of the @PSS over the process tree, polled roughly every 50 ms],
           [CPU utilisation],
-          [CPU time divided by wall time, showing the average number of cores a run keeps busy where 100% equals one fully used core],
+          [CPU time divided by wall time],
           table.hline(),
         )
       },
