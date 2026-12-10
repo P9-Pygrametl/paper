@@ -14,7 +14,7 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 
 *Transform:* Each row is cleaned, validated, and reshaped to conform to a common schema. Rows may be filtered or joined, inconsistencies and duplicates resolved, and attributes such as surrogate keys or aggregates derived. Transformation is mostly CPU-bound, but becomes I/O-bound when a stage has to look up a value in a dimension table or a remote cache. A dimension table holds the descriptive attributes that give context to facts.
 
-*Load:* The transformed rows are written to the data warehouse as facts. A fact is a measurement or event being analysed, stored in a fact table that references the dimension tables. Loading is mostly I/O-bound, since each fact results in a database insert or a bulk load, although maintaining caches and allocating surrogate keys adds CPU work.
+*Load:* The transformed rows are written to the data warehouse as facts. Facts are stored in a fact table as rows that hold a measure and references to the dimension tables. Loading is mostly I/O-bound, since each fact results in a database insert or a bulk load, although maintaining caches and allocating surrogate keys adds CPU work.
 
 == pygrametl
 `pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. Unlike GUI-based @ETL tools such as Apache Hop @ApacheHop, `pygrametl` expresses @ETL workflows directly in Python, giving developers programmatic control and access to Python's ecosystem. Rows are represented uniformly as Python `dict` objects mapping attribute names to values. The abstractions are grouped by the three stages of an @ETL workflow, shown in @fig-pygrametl-workflow and described below.
