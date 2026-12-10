@@ -1,5 +1,6 @@
 // Sequential ETL phase profile, 100 pages, 0 ms artificial source RTT.
-// Values are percentages of total profiled wall-clock time.
+// Values are percentages of total ETL wall-clock time
+// excluding data generation and schema reset.
 
 #let c-page = rgb("#17253a")
 #let c-extract = rgb("#4c78a8")
@@ -10,13 +11,12 @@
 #let c-other = rgb("#c7cdd6")
 
 #let wall-data = (
-  ("Page dimension", 66.73, c-page),
-  ("Extraction and merge", 7.07, c-extract),
-  ("Fact insertion", 5.51, c-fact),
-  ("Transformation", 4.59, c-transform),
-  ("Date dimension", 2.84, c-date),
-  ("Test dimension", 2.25, c-test),
-  ("Other", 11.01, c-other),
+  ("Page dimension", 85.07, c-page),
+  ("Extraction and merge", 5.18, c-extract),
+  ("Fact insertion", 5.21, c-fact),
+  ("Transformation", 0.92, c-transform),
+  ("Date dimension", 2.04, c-date),
+  ("Test dimension", 1.56, c-test),
 )
 
 #let point-on-circle(origin, radius, angle) = (
@@ -104,8 +104,9 @@
     )
   ],
   caption: [
-    Distribution of profiled wall-clock time across
-    @ETL phases for 100 pages without artificial source
-    latency.
+    Distribution of total ETL wall-clock time across phases for 100 pages
+    without artificial source latency. Data generation and schema reset are
+    excluded. Initialisation, commit and connection closure are omitted due to
+    negligible durations, while remaining unattributed time is included as other.
   ],
 ) <fig-phase-profile>

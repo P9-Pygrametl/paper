@@ -67,8 +67,8 @@
   = Approaches to Performance Optimisation <Methods>
   This section presents four approaches to improving the performance of `pygrametl`. We begin by analysing the sequential @ETL workflow to identify potential opportunities for performance improvements. Subinterpreters, free-threading and asynchronous programming were selected as part of the project scope to investigate how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the investigation of asynchronous database operations and included as a fourth approach.
   #include "chapters/pygram_profiling.typ"
-  #include "chapters/subvsmp.typ"
   #include "chapters/freethreading.typ"
+  #include "chapters/subvsmp.typ"
   #include "chapters/async.typ"
   #include "chapters/pipeline_mode.typ"
   #include "chapters/experiment.typ"
