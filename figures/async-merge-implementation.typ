@@ -5,23 +5,33 @@
     align(left)[
       #set text(size: 7.5pt)
 
-      ```python
-      if key1 == key2:
-          # Combine and yield matching rows
-          for row2 in matching_rows:
-              result = row1.copy()
-              result.update(row2)
-              yield result
+      #show raw.line: it => [
+        #box(width: 14pt, align(right)[
+          #text(fill: rgb("#808080"), size: 6.5pt)[
+            #(it.number + 187)
+          ]
+        ])
+        #h(5pt)
+        #it.body
+      ]
 
-          # Asynchronously retrieve the next row
+      ```python
+      if keyval1 == keyval2:
+          for part in rows2:
+              resrow = row1.copy()
+              resrow.update(part)
+              yield resrow
+
           row1 = await anext(iter1, None)
+
           if row1 is None:
               break
-          key1 = row1[join_key1]
+
+          keyval1 = row1[self.__key1]
       ```
     ],
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Adapted excerpt from `AsyncMergeJoiningSource`.],
+  caption: [Excerpt from `AsyncMergeJoiningSource`.],
 ) <lst-async-merge-implementation>
