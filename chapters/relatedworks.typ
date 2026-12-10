@@ -1,4 +1,4 @@
-= Related Works <relatedworks>
+= Related Work <relatedworks>
 
 == Programmatic ETL <programmaticetl>
 

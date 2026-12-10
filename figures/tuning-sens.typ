@@ -151,14 +151,13 @@
       align: (left, left, right, right, right, right, right),
       stroke: none,
       table.hline(),
-      table.header[*Benchmark*][*Runtime*][*Batch*][*Queue*][*Bulk*][*Fetch*][*Heap*],
+      table.header[*Benchmark*][*Runtime*][*Batch*][*Queue*][*Bulk*][*Fetch*][*-Xmx*],
       table.hline(),
       ..tuning-selected-rows,
       table.hline(),
     ),
     caption: [
-      Configuration selected at 100-webpage workload by the tuning procedure. Dashes
-      indicate parameters not exposed by the benchmark.
+      Configuration selected at 100-webpage workload by the tuning procedure. Dashes indicate parameters not exposed by the benchmark.
     ],
   ) <tab:tuning-selected>
 ]
