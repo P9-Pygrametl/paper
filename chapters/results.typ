@@ -1,4 +1,4 @@
-= Results
+= Results <sec:results>
 
 #include "../figures/results-summary.typ"
 

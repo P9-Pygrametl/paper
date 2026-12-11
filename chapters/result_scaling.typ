@@ -76,7 +76,10 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
+      row.implementation == group.at(0)
+        and row.runtime == group.at(1)
+        and int(row.cores) == cores
+        and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
@@ -194,7 +197,7 @@
     ..plots,
   )
 }
-== CPU-Core Scaling
+== CPU-Core Scaling <subsec:core-scaling>
 To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @fig:scaling shows speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement. A one-core run is the same benchmark restricted to one @P-core. Each benchmark uses its tuned configuration. @tab:scaling gives absolute means and standard deviations.
 
 The parallel pipeline benchmarks gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.16x at eight, while free-threading reaches 2.76x and 3.27x. The last four cores add little, and neither benchmark fills all eight P-cores.
