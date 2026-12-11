@@ -1,9 +1,13 @@
+#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
+#show: numbered-listings
+
 #figure(
   block(
     width: 100%,
     inset: 5pt,
     align(left)[
       #set text(size: 7.5pt)
+      #line-num-start.update(1373)
 
       ```python
       @staticmethod

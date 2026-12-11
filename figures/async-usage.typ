@@ -1,82 +1,50 @@
+#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
+#show: numbered-listings
+
 #figure(
   block(
     width: 100%,
     inset: 5pt,
     align(left)[
       #set text(size: 7.5pt)
-
-      #let numbers = (
-        56,
-        none,
-        101,
-        102,
-        103,
-        104,
-        105,
-        106,
-        none,
-        107,
-        108,
-        109,
-        110,
-        111,
-        112,
-        113,
-        114,
-        115,
-        116,
-        117,
-        118,
-        none,
-        119,
-        120,
-        121,
-        none,
-        129,
-        130,
-        none,
-      )
-
-      #show raw.line: it => [
-        #box(width: 14pt, align(right)[
-          #text(fill: rgb("#808080"), size: 6.5pt)[
-            #numbers.at(it.number - 1)
-          ]
-        ])
-        #h(5pt)
-        #it.body
-      ]
+      #line-num-start.update(56)
 
       ```python
       async def __aiter__(self):
           ...
-          queue = asyncio.Queue(maxsize=self.prefetch)
+      ```
 
-          async def producer():
-              try:
-                  while True:
-                      data = await cursor.fetchmany(
-                          self.fetchsize)
+      #line-num-start.update(101)
+      ```python
+      queue = asyncio.Queue(maxsize=self.prefetch)
 
-                      if not data:
-                          break
+      async def producer():
+          try:
+              while True:
+                  data = await cursor.fetchmany(self.fetchsize)
 
-                      await queue.put(("data", data))
+                  if not data:
+                      break
 
-              except Exception as error:
-                  await queue.put(("error", error))
-              else:
-                  await queue.put(("done", None))
+                  await queue.put(("data", data))
 
-          producer_task = asyncio.create_task(
-              producer())
+          except Exception as error:
+              await queue.put(("error", error))
+          else:
+              await queue.put(("done", None))
 
-          while True:
-              message, value = await queue.get()
-              ...
-              for row in convert_batch(value):
-                  yield row
+      producer_task = asyncio.create_task(producer())
+
+      while True:
+          message, value = await queue.get()
           ...
+      ```
+
+      #line-num-start.update(129)
+      ```python
+          for row in convert_batch(value):
+              yield row
+      ...
       ```
     ],
   ),
