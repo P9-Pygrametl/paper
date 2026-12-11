@@ -85,6 +85,12 @@
   "pipeline free-threading",
 ))
 
+#let bulk-chart-groups = groups-named((
+  "sequential bulk",
+  "multiprocessing bulk",
+  "free-threading bulk",
+))
+
 #let async-chart-groups = groups-named((
   "sequential async",
   "sequential free-threading async",

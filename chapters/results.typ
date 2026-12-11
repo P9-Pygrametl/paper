@@ -1,29 +1,20 @@
 #import "../figures/results-summary.typ": (
-  async-comparison-table, baseline-table, full-summary-table, parallel-table, pipeline-comparison-table,
+  async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table,
 )
 #import "../figures/results-chart.typ": (
-  async-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
+  async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
 )
 #import "result_scaling.typ": (
   cpython-scaling-groups, jython-scaling-groups, pipeline-scaling-groups, scaling-figure, scaling-table,
 )
 
 = Results
-
-We evaluate the performance of the different approaches using execution time, CPU utilisation, and memory consumption. We first establish the sequential CPython baseline, then examine parallel execution, subinterpreters, asynchronous database access, and PostgreSQL pipeline mode. Finally, we investigate how the benchmarks scale across performance CPU cores.
+We evaluate the performance of the different approaches using execution time, CPU utilisation, and memory consumption. We first establish the sequential CPython baseline, then examine parallel execution, asynchronous database access, subinterpreters, PostgreSQL pipeline mode, and bulk loading. We also investigate the effect of network latency on source and warehouse database access. Finally, we examine how the benchmarks scale across additional performance CPU cores.
 
 == Baseline
-
 The sequential CPython benchmark serves as the reference baseline for all speedup calculations. The full summary of all benchmarks can be found in @app:results-summary. At the 100-webpage workload, the baseline completes execution in 113.5 seconds on average, with a standard deviation of 14.1 seconds. It consumes 105 MB of peak PSS and achieves 40% CPU utilisation.
 
 The relatively low CPU utilisation indicates that the benchmark spends considerable time waiting rather than continuously executing Python code. This motivates investigating both parallel execution and techniques for reducing database communication latency.
-
-== TEMP
-The bulk-loading dimension reaches 3.37x sequentially, 5.57x with multiprocessing, and 7.33x with free-threading, so the free-threading bulk and pipeline variants are within 1.6% of each other. Each technique also beats its row-by-row counterpart, and the pipelined and bulk benchmarks are far more stable, with standard deviations of at most 0.3~s against 14.1~s for the baseline.
-
-The headline speedups of the parallel benchmarks partly reflect higher multi-core utilisation rather than proportional per-core efficiency. @fig:time illustrates this trade-off across workloads for both wall-clock execution time and total CPU time. While execution time grows roughly linearly, the pipelined and bulk benchmarks maintain the top speedups across all tested workloads: pipeline free-threading 6.7 to 7.5x, free-threading bulk 6.5 to 7.3x, multiprocessing pipeline 4.8 to 5.1x, and multiprocessing bulk 5.3 to 5.6x. The total CPU time panel shows that every parallel benchmark requires more aggregate CPU time than the sequential baseline. Pipelined sequential execution and sequential bulk are the only benchmarks that substantially lower total CPU time, consistent with removing idle waiting without adding parallel coordination overhead.
-
-#include "result_latency.typ"
 
 == Parallel Execution
 
@@ -79,6 +70,41 @@ Pipelining also produces considerably more stable execution times. The standard 
 The improvements are accompanied by increased CPU utilisation. Sequential execution increases from 40% to 88%, multiprocessing from 167% to 316%, and free-threading from 184% to 431%. This is consistent with workers spending less time waiting for database responses and more time performing useful work.
 
 The results demonstrate that pipelining is complementary to parallel execution. It improves all three execution models, with the combination of pipelining and free-threading providing the shortest execution time.
+
+== Bulk Loading
+
+Bulk loading provides an alternative to reducing database communication through pipeline mode. Instead of performing dimension lookups and inserts for each row individually, the implementation maintains the current version of each dimension member in memory, finalizes superseded versions, and inserts the results in bulk. Unlike pipeline mode, this approach uses an explicit multi-row loader and does not depend on a vendor-specific protocol feature.
+
+Figure @fig:bulk-results compares mean execution time and total CPU time across workloads, while Table @tab:bulk summarises the results at 100 webpages.
+
+#workload-figure(
+  bulk-chart-groups,
+  [Mean execution time (left) and mean total CPU time (right) by workload for bulk loading.],
+  legend-columns: 3,
+) <fig:bulk-results>
+
+#figure(
+  bulk-table(),
+  placement: top,
+  scope: "parent",
+  caption: [Bulk-loading results at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
+) <tab:bulk>
+
+Bulk loading improves performance across all three execution models. Sequential bulk loading achieves a speedup of 3.37x, while multiprocessing and free-threading achieve 5.57x and 7.33x, respectively. All three configurations outperform their corresponding row-by-row implementations.
+
+The free-threading bulk implementation performs particularly well, achieving a speedup within 1.6% of pipeline free-threading. This indicates that bulk loading can achieve performance comparable to pipeline mode without relying on its database protocol functionality.
+
+Both pipeline mode and bulk loading also produce considerably more stable execution times than the row-by-row baseline. Their standard deviations are at most 0.3 seconds, compared with 14.1 seconds for sequential CPython.
+
+== Source and Warehouse Latency
+
+To investigate the effect of network latency on database access, we introduce an additional 5 ms of RTT separately to the source and warehouse connections using Toxiproxy. The measurements use the 5-page workload, with the 0 ms condition serving as a proxied baseline. The detailed results are presented in Figure @fig:latency and Table @tab:latency in the appendix.
+
+The results show that warehouse latency has a substantially greater effect than source latency. Adding 5 ms to the warehouse connection increases execution time to approximately 276–281 seconds for all row-by-row implementations, regardless of runtime or execution model. In contrast, pipeline mode and bulk loading remain between approximately 1.1 and 2.1 seconds under the same condition.
+
+Adding 5 ms to the source connection has a considerably smaller effect. Execution times increase by approximately 0.2–4.5 seconds for the row-by-row implementations, while the changes for pipeline and bulk loading are only around 0.1–0.4 seconds. The source-side effect also varies between implementations, with the sequential configurations generally showing larger increases than the parallel configurations.
+
+These results indicate that the main bottleneck is the repeated warehouse operations required for row-by-row dimension maintenance, rather than database communication in general. Pipeline mode reduces the number of serialized database round trips, while bulk loading replaces individual lookups and inserts with batched operations. Source-side latency is less consequential in the evaluated setup, where the configured fetch size already amortises source database communication.
 
 == Subinterpreters vs. Multiprocessing
 

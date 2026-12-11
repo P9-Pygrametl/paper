@@ -104,11 +104,20 @@
   "sequential free-threading",
   "multiprocessing",
   "free-threading",
+  "free-threading",
   "jython sequential",
   "jython multiprocessing",
 ))
 
 #let parallel-table() = summary-table(selected-groups: parallel-groups)
+
+#let bulk-groups = groups-named((
+  "sequential bulk",
+  "multiprocessing bulk",
+  "free-threading bulk",
+))
+
+#let bulk-table() = summary-table(selected-groups: bulk-groups)
 
 #let async-groups = (
   "sequential async",
