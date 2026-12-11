@@ -1,6 +1,10 @@
 
-#import "../figures/results-summary.typ": async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
-#import "../figures/results-chart.typ": async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure
+#import "../figures/results-summary.typ": (
+  async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table,
+)
+#import "../figures/results-chart.typ": (
+  async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
+)
 #import "result_scaling.typ": all-groups, scaling-figure
 #import "../helpers/results-common.typ": group-name
 
@@ -80,7 +84,9 @@ Source latency has a considerably smaller effect. Adding 5 ms increases executio
   legend-columns: 8,
 ) <fig:scaling>
 
-To investigate how the benchmarks use additional CPU cores, we pin the entire ETL process tree to physical @P-core:pla using `taskset` and PostgreSQL to @E-core:pla. The database therefore does not compete with the ETL workers for @P-core:pla. The scaling measurements compare each benchmark against its own one-core execution time, and all benchmarks use their individually tuned configurations. Figure @fig:scaling shows the resulting speedup, and Appendix @app:cpu-scaling presents the complete wall-time table across all benchmarks.
+To investigate how the benchmarks use additional CPU cores, we pin the entire ETL process tree to physical @P-core:pla using `taskset` and PostgreSQL to @E-core:pla. The database therefore does not compete with the ETL workers for @P-core:pla. The scaling measurements compare each benchmark against its own one-core execution time, and all benchmarks use their individually tuned configurations.
+
+@fig:scaling shows the resulting speedup, but it should be noted the sequential CPython benchmarks are omitted because their execution times remain effectively unchanged as more cores become available. Appendix @app:cpu-scaling presents the complete wall-time table across all benchmarks.
 
 Multiprocessing peaks at four cores, reaching 1.96x speedup before falling to 1.31x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.08x and 1.83x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
 
@@ -98,14 +104,10 @@ This is particularly relevant to pygrametl, where rows are represented as dictio
 
 The dictionary-transfer microbenchmark in the appendix @fig:dict-transfer shows that multiprocessing queues achieve higher throughput than subinterpreters across the tested dictionary sizes. Supporting subinterpreters would additionally require adapting worker creation and communication between workers. Given the overhead associated with dictionary transfer and the implementation changes required, we decided not to pursue a subinterpreter-based implementation of pygrametl.
 
-== Overall Comparison
+// == Overall Comparison
 
-The results demonstrate that the investigated approaches address different performance limitations in pygrametl. Parallel execution improves CPU utilisation, with free-threading providing a better balance between execution time and memory consumption than multiprocessing. Asynchronous extraction provides little additional benefit, while subinterpreters introduce communication and initialisation overhead that makes them less attractive for dictionary-based ETL operations.
+// The results show that different approaches address different performance bottlenecks in pygrametl. Free-threading provides a better balance between execution time and memory consumption than multiprocessing, while asynchronous extraction offers little additional benefit. Subinterpreters introduce communication and initialisation overhead that makes them less suitable for dictionary-based ETL operations.
 
-The largest performance improvements come from reducing the cost of warehouse operations through PostgreSQL pipeline mode and bulk loading. Pipeline mode achieves speedups of 3.16x, 5.13x, and 7.45x for sequential, multiprocessing, and free-threading execution, respectively. Bulk loading achieves 3.37x, 5.57x, and 7.33x for the same execution models. The two approaches therefore perform similarly, with pipeline free-threading providing the best result and free-threading bulk loading coming within 1.6% of its speedup.
+// The largest improvements come from reducing warehouse operations. Pipeline mode achieves speedups of 3.16x, 5.13x, and 7.45x for sequential, multiprocessing, and free-threading execution. Bulk loading achieves 3.37x, 5.57x, and 7.33x, respectively. Both approaches also reduce sensitivity to warehouse latency, which strongly affects row-by-row implementations.
 
-The latency experiment further demonstrates why these approaches are effective. Row-by-row implementations are highly sensitive to warehouse latency, whereas pipeline mode and bulk loading remain largely unaffected. Source latency has a considerably smaller impact in the evaluated setup, where the configured fetch size already amortises source database communication.
-
-However, the parallel benchmarks generally require more aggregate CPU time than the sequential baseline. Sequential pipeline execution and sequential bulk loading are exceptions: both substantially reduce execution time and total CPU time by avoiding repeated database operations without introducing parallel coordination overhead.
-
-Overall, the combination of PostgreSQL pipeline mode and CPython free-threading provides the best performance for the evaluated workload, while bulk loading offers a comparable alternative without relying on pipeline mode.
+// Overall, pipeline mode combined with free-threading provides the best performance, while bulk loading offers a comparable alternative without relying on PostgreSQL pipeline mode. Both sequential approaches also reduce total CPU time by avoiding unnecessary database operations and parallel coordination overhead.
