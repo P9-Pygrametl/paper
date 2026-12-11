@@ -1,13 +1,8 @@
 
-#import "../figures/results-summary.typ": (
-  async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table,
-)
-#import "../figures/results-chart.typ": (
-  async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
-)
-#import "result_scaling.typ": (
-  all-groups, scaling-figure,
-)
+#import "../figures/results-summary.typ": async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
+#import "../figures/results-chart.typ": async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure
+#import "result_scaling.typ": all-groups, scaling-figure
+#import "../helpers/results-common.typ": group-name
 
 = Results
 
@@ -74,11 +69,15 @@ The CPU measurements support this explanation: row-by-row implementations use on
 Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the parallel row-by-row implementations and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
 
 == CPU-Core Scaling
+#let filtered-groups = all-groups.filter(group => {
+  let name = group-name(group)
+  name == "jython sequential" or not name.contains("sequential")
+})
 
 #scaling-figure(
-  all-groups,
+  filtered-groups,
   [Speedup at 100-webpage workload by available @P-core:pla, relative to the same benchmark on one @P-core. Values derive from means over 10 runs; the table gives absolute wall times.],
-  legend-columns: 6,
+  legend-columns: 8,
 ) <fig:scaling>
 
 To investigate how the benchmarks use additional CPU cores, we pin the entire ETL process tree to physical @P-core:pla using `taskset` and PostgreSQL to @E-core:pla. The database therefore does not compete with the ETL workers for @P-core:pla. The scaling measurements compare each benchmark against its own one-core execution time, and all benchmarks use their individually tuned configurations. Figure @fig:scaling shows the resulting speedup, and Appendix @app:cpu-scaling presents the complete wall-time table across all benchmarks.
