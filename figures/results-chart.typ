@@ -12,28 +12,32 @@
 
 // ---------- Colors ----------
 #let impl-colors = (
-  cpygrametl1_db: rgb("#0072B2"),
-  cpygrametl1_async_db: rgb("#009E73"),
-  cpygrametl2_db: rgb("#E31A1C"),
-  cpygrametl2_async_db: rgb("#CC79A7"),
-  jython1: rgb("#000000"),
-  jython2: rgb("#7F7F7F"),
-  "pipeline free-threading": rgb("#6A3D9A"),
-  "pipeline multiprocessing": rgb("#E69F00"),
-  "pipeline sequential": rgb("#8C510A"),
+  cpygrametl1_db: rgb("#0072B2"), // blue
+  cpygrametl1_async_db: rgb("#009E73"), // green
+  cpygrametl2_db: rgb("#E31A1C"), // red
+  cpygrametl2_async_db: rgb("#CC79A7"), // pink
+  jython1: rgb("#000000"), // black
+  jython2: rgb("#7F7F7F"), // grey
+  "pipeline free-threading": rgb("#6A3D9A"), // purple
+  "pipeline multiprocessing": rgb("#E69F00"), // orange
+  "pipeline sequential": rgb("#8C510A"), // brown
+  seq_bulk: rgb("#17A589"), // teal
+  parallel_bulk: rgb("#C2185B"), // magenta
 )
 
 // ---------- Chart markers ----------
 #let impl-markers = (
-  cpygrametl1_db: "o",
-  cpygrametl1_async_db: "s",
-  cpygrametl2_db: "^",
-  cpygrametl2_async_db: "d",
-  jython1: "+",
-  jython2: "x",
-  "pipeline free-threading": "p5",
-  "pipeline multiprocessing": "v",
-  "pipeline sequential": "s5",
+  cpygrametl1_db: "o", // circle
+  cpygrametl1_async_db: "s", // square
+  cpygrametl2_db: "^", // triangle up
+  cpygrametl2_async_db: "d", // diamond
+  jython1: "+", // plus
+  jython2: "x", // cross
+  "pipeline free-threading": "p5", // pentagon
+  "pipeline multiprocessing": "v", // triangle down
+  "pipeline sequential": "s5", // five-point star
+  seq_bulk: "p6", // hexagon
+  parallel_bulk: ">", // triangle right
 )
 
 #let group-markers = (
@@ -59,7 +63,7 @@
     return override
   }
   let base = impl-colors.at(group.at(0), default: luma(120))
-  if group.at(0).starts-with("cpygrametl") and group.at(1).ends-with("t") {
+  if (group.at(0).starts-with("cpygrametl") or group.at(0) == "parallel_bulk") and group.at(1).ends-with("t") {
     base.lighten(45%)
   } else {
     base

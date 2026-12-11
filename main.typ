@@ -16,8 +16,7 @@
 #set par(justify: false)
 #align(center)[
   #text(15pt, weight: "bold")[
-    Can Modern Python Make pygrametl Faster? \
-    Exploring Async/Await, Subinterpreters, and Free-Threading
+    Can Modern Python Make pygrametl Faster?
   ]
   #v(1.4em)
 
@@ -65,12 +64,13 @@
   #include "chapters/relatedworks.typ"
   #include "chapters/background.typ"
   = Approaches to Performance Optimisation <Methods>
-  This section presents four approaches to improving the performance of `pygrametl`. We begin by analysing the sequential @ETL workflow to identify potential opportunities for performance improvements. Subinterpreters, free-threading and asynchronous programming were selected as part of the project scope to investigate how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the investigation of asynchronous database operations and included as a fourth approach.
+  This section presents four approaches to improving the performance of `pygrametl`. We begin by analysing the sequential @ETL workflow to identify potential opportunities for performance improvements. Subinterpreters, free-threading and asynchronous programming were selected as part of the project scope to investigate how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the investigation of asynchronous database operations and included as a fourth approach. In addition, we evaluate a bulk-loading slowly changing dimension added to `pygrametl`, which maintains the dimension from in-memory state and writes buffered versions in bulk instead of looking up and inserting each row.
   #include "chapters/pygram_profiling.typ"
   #include "chapters/freethreading.typ"
   #include "chapters/subvsmp.typ"
   #include "chapters/async.typ"
   #include "chapters/pipeline_mode.typ"
+  #include "chapters/bulk.typ"
   #include "chapters/experiment.typ"
   #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"

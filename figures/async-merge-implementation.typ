@@ -1,19 +1,13 @@
+#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
+#show: numbered-listings
+
 #figure(
   block(
     width: 100%,
     inset: 5pt,
     align(left)[
       #set text(size: 7.5pt)
-
-      #show raw.line: it => [
-        #box(width: 14pt, align(right)[
-          #text(fill: rgb("#808080"), size: 6.5pt)[
-            #(it.number + 187)
-          ]
-        ])
-        #h(5pt)
-        #it.body
-      ]
+      #line-num-start.update(188)
 
       ```python
       if keyval1 == keyval2:

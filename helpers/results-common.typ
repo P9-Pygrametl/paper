@@ -17,6 +17,8 @@
   "pipeline sequential": "pipeline sequential",
   "pipeline multiprocessing": "pipeline multiprocessing",
   "pipeline free-threading": "pipeline free-threading",
+  seq_bulk: "sequential bulk",
+  parallel_bulk: "multiprocessing bulk",
 )
 
 #let impl-name(name) = impl-names.at(name, default: name)
@@ -30,9 +32,7 @@
   let rt = runtime-name(group.at(1))
 
   if rt.ends-with("t") and not base.starts-with("pipeline") {
-    base
-      .replace("sequential", "sequential free-threading")
-      .replace("multiprocessing", "free-threading")
+    base.replace("sequential", "sequential free-threading").replace("multiprocessing", "free-threading")
   } else {
     base
   }
@@ -65,10 +65,7 @@
 #let values-for(group, page, metric) = {
   rows
     .filter(r => (
-      r.implementation == group.at(0)
-        and r.runtime == group.at(1)
-        and int(r.pages) == page
-        and r.at(metric) != ""
+      r.implementation == group.at(0) and r.runtime == group.at(1) and int(r.pages) == page and r.at(metric) != ""
     ))
     .map(r => float(r.at(metric)))
 }
@@ -99,8 +96,6 @@
 // ---------- Lookup by display name ----------
 // Keep these in the shared helper so every figure and table uses the same
 // display-name-to-CSV-group mapping.
-#let groups-named(names) = groups.filter(group =>
-  names.contains(group-name(group))
-)
+#let groups-named(names) = groups.filter(group => names.contains(group-name(group)))
 
 #let group-named(name) = groups-named((name,)).at(0)

@@ -18,6 +18,13 @@ The sequential CPython benchmark serves as the reference baseline for all speedu
 
 The relatively low CPU utilisation indicates that the benchmark spends considerable time waiting rather than continuously executing Python code. This motivates investigating both parallel execution and techniques for reducing database communication latency.
 
+== TEMP
+The bulk-loading dimension reaches 3.37x sequentially, 5.57x with multiprocessing, and 7.33x with free-threading, so the free-threading bulk and pipeline variants are within 1.6% of each other. Each technique also beats its row-by-row counterpart, and the pipelined and bulk benchmarks are far more stable, with standard deviations of at most 0.3~s against 14.1~s for the baseline.
+
+The headline speedups of the parallel benchmarks partly reflect higher multi-core utilisation rather than proportional per-core efficiency. @fig:time illustrates this trade-off across workloads for both wall-clock execution time and total CPU time. While execution time grows roughly linearly, the pipelined and bulk benchmarks maintain the top speedups across all tested workloads: pipeline free-threading 6.7 to 7.5x, free-threading bulk 6.5 to 7.3x, multiprocessing pipeline 4.8 to 5.1x, and multiprocessing bulk 5.3 to 5.6x. The total CPU time panel shows that every parallel benchmark requires more aggregate CPU time than the sequential baseline. Pipelined sequential execution and sequential bulk are the only benchmarks that substantially lower total CPU time, consistent with removing idle waiting without adding parallel coordination overhead.
+
+#include "result_latency.typ"
+
 == Parallel Execution
 
 We compared the performance of the sequential baseline with multiprocessing and free-threading in CPython, alongside the existing Jython benchmark. @fig:parallel-results compares execution time and total CPU time across workloads, while @tab:parallel summarises the results at 100 webpages.
