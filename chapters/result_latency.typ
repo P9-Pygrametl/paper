@@ -217,7 +217,7 @@
   )
 }
 
-== Source and Warehouse Latency
+== Source and Warehouse Latency <subsec:latency>
 
 #figure(
   layout(size => stack(
