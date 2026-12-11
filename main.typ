@@ -74,6 +74,7 @@
   #include "chapters/experiment.typ"
   #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"
+  #include "chapters/discussion.typ"
   #include "chapters/conclusion.typ"
   #include "chapters/futurework.typ"
 
@@ -89,10 +90,7 @@
     if n.len() == 1 {
       numbering("A", n.at(0))
     } else {
-      let parts = n
-        .enumerate()
-        .map(((i, v)) => numbering(if i == 0 { "A" } else { "1" }, v))
-        .join(".")
+      let parts = n.enumerate().map(((i, v)) => numbering(if i == 0 { "A" } else { "1" }, v)).join(".")
       parts + "."
     }
   },

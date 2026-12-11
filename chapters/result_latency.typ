@@ -218,7 +218,6 @@
 }
 
 
-
 #figure(
   layout(size => stack(
     dir: ttb,

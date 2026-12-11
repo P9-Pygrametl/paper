@@ -8,7 +8,7 @@
 #import "result_scaling.typ": all-groups, scaling-figure
 #import "../helpers/results-common.typ": group-name
 
-= Results
+= Results <sec:results>
 
 We evaluate the performance of the different approaches using execution time, CPU utilisation, and memory consumption. We first establish the sequential CPython baseline, then examine parallel execution and asynchronous extraction. We also investigate subinterpreters, PostgreSQL pipeline mode, and bulk loading, as well as the effect of network latency on source and warehouse database access. Finally, we examine how the benchmarks scale across additional performance CPU cores.
 
@@ -72,7 +72,7 @@ The CPU measurements support this explanation: without pipeline mode and bulk lo
 
 Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the benchmarks and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
 
-== CPU-Core Scaling
+== CPU-Core Scaling <subsec:core-scaling>
 #let filtered-groups = all-groups.filter(group => {
   let name = group-name(group)
   name == "jython sequential" or not name.contains("sequential")
