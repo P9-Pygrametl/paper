@@ -2,39 +2,38 @@
 #import "../helpers/results-common.typ": *
 
 #let page-sizes = (25, 50, 75, 100)
-#let show-spread = false // error bars on charts
+#let show-spread = false // Set true to display sample-standard-deviation error bars.
 
-// Chart layout
-#let axis-margin = 1.8cm // space for y-axis label and tick numbers, per chart
-#let chart-gutter = 0.5cm // gap between the two charts
+// Chart layout.
+#let axis-margin = 1.8cm
+#let chart-gutter = 0.5cm
 #let chart-height = 7.5cm
-#let legend-columns = 6
-#let legend-height = 2cm // room reserved for the legend below the charts
+#let legend-height = 1cm
 
 // ---------- Colors ----------
 #let impl-colors = (
-  cpygrametl1_db: rgb("#0072B2"), // blue
-  cpygrametl1_async_db: rgb("#009E73"), // green
-  cpygrametl2_db: rgb("#E31A1C"), // red
-  cpygrametl2_async_db: rgb("#CC79A7"), // pink
-  jython1: rgb("#000000"), // black
-  jython2: rgb("#7F7F7F"), // grey
-  "pipeline free-threading": rgb("#6A3D9A"), // purple
-  "pipeline multiprocessing": rgb("#E69F00"), // orange
-  "pipeline sequential": rgb("#8C510A"), // brown
+  cpygrametl1_db: rgb("#0072B2"),
+  cpygrametl1_async_db: rgb("#009E73"),
+  cpygrametl2_db: rgb("#E31A1C"),
+  cpygrametl2_async_db: rgb("#CC79A7"),
+  jython1: rgb("#000000"),
+  jython2: rgb("#7F7F7F"),
+  "pipeline free-threading": rgb("#6A3D9A"),
+  "pipeline multiprocessing": rgb("#E69F00"),
+  "pipeline sequential": rgb("#8C510A"),
 )
 
 // ---------- Chart markers ----------
 #let impl-markers = (
-  cpygrametl1_db: "o", // circle
-  cpygrametl1_async_db: "s", // square
-  cpygrametl2_db: "^", // triangle up
-  cpygrametl2_async_db: "d", // diamond
-  jython1: "+", // plus
-  jython2: "x", // cross
-  "pipeline free-threading": "p5", // pentagon
-  "pipeline multiprocessing": "v", // triangle down
-  "pipeline sequential": "s5", // five-point star
+  cpygrametl1_db: "o",
+  cpygrametl1_async_db: "s",
+  cpygrametl2_db: "^",
+  cpygrametl2_async_db: "d",
+  jython1: "+",
+  jython2: "x",
+  "pipeline free-threading": "p5",
+  "pipeline multiprocessing": "v",
+  "pipeline sequential": "s5",
 )
 
 #let group-markers = (
@@ -42,13 +41,12 @@
   "cpygrametl1_db/cpython-3.15t": "s5",
   "cpygrametl1_async_db/cpython-3.15t": "v",
 )
-#let group-colors = (:
-  // "cpygrametl2_db/cpython-3.15t": rgb("#B2182B"),
-)
 
+#let group-colors = (:)
 #let chart-groups = groups.sorted(key: group => (group-name(group), runtime-name(group.at(1))))
-
 #let key-of(group) = group.at(0) + "/" + group.at(1)
+
+#let groups-named(names) = chart-groups.filter(group => names.contains(group-name(group)))
 
 #let marker-of(group) = group-markers.at(
   key-of(group),
@@ -57,8 +55,9 @@
 
 #let color-of(group) = {
   let override = group-colors.at(key-of(group), default: none)
-  if override != none { return override }
-
+  if override != none {
+    return override
+  }
   let base = impl-colors.at(group.at(0), default: luma(120))
   if group.at(0).starts-with("cpygrametl") and group.at(1).ends-with("t") {
     base.lighten(45%)
@@ -67,9 +66,31 @@
   }
 }
 
-// ---------- Chart ----------
-#let metric-chart(metric, y-label, width, height) = {
-  let plots = chart-groups.map(group => {
+#let parallel-chart-groups = groups-named((
+  "sequential",
+  "sequential free-threading",
+  "multiprocessing",
+  "free-threading",
+  "jython sequential",
+  "jython multiprocessing",
+))
+
+#let pipeline-chart-groups = groups-named((
+  "pipeline sequential",
+  "pipeline multiprocessing",
+  "pipeline free-threading",
+))
+
+#let async-chart-groups = groups-named((
+  "sequential async",
+  "sequential free-threading async",
+  "multiprocessing async",
+  "free-threading async",
+))
+
+// ---------- Workload charts ----------
+#let metric-chart(metric, y-label, width, height, selected-groups) = {
+  let plots = selected-groups.map(group => {
     let pages = page-sizes.filter(p => values-for(group, p, metric).len() > 0)
     let vals = pages.map(p => values-for(group, p, metric))
     let averages = vals.map(mean)
@@ -97,13 +118,13 @@
     legend: none,
     width: width,
     height: height,
-    xaxis: (ticks: (25, 50, 75, 100), subticks: none),
+    xaxis: (ticks: page-sizes, subticks: none),
     ..plots,
   )
 }
 
-#let legend-diagram(width) = {
-  let plots = chart-groups.map(group => lq.plot(
+#let legend-diagram(width, selected-groups, columns: 3) = {
+  let plots = selected-groups.map(group => lq.plot(
     (),
     (),
     mark: marker-of(group),
@@ -111,7 +132,7 @@
     label: group-name(group),
   ))
 
-  show lq.selector(lq.legend): set grid(columns: (auto,) * legend-columns, column-gutter: 1.2em)
+  show lq.selector(lq.legend): set grid(columns: (auto,) * (2 * columns), column-gutter: 1.2em)
   show lq.selector(lq.legend): set text(size: 8pt)
   show: lq.set-grid(stroke: none)
 
@@ -125,10 +146,10 @@
   )
 }
 
-#figure(
+// Reusable two-panel figure. Each subsection supplies only the groups it discusses.
+#let workload-figure(selected-groups, caption, legend-columns: 3) = figure(
   layout(size => {
     let w = (size.width - chart-gutter) / 2 - axis-margin
-
     stack(
       dir: ttb,
       spacing: 0.8em,
@@ -137,14 +158,14 @@
         grid(
           columns: 2,
           column-gutter: chart-gutter,
-          metric-chart("wall_seconds", [Execution time (s)], w, chart-height),
-          metric-chart("cpu_seconds", [CPU time (s)], w, chart-height),
+          metric-chart("wall_seconds", [Execution time (s)], w, chart-height, selected-groups),
+          metric-chart("cpu_seconds", [CPU time (s)], w, chart-height, selected-groups),
         )
       },
-      legend-diagram(size.width),
+      legend-diagram(size.width, selected-groups, columns: legend-columns),
     )
   }),
   placement: top,
   scope: "parent",
-  caption: [Mean execution time (left) and mean total CPU time (right) by workload.],
-) <fig:time>
+  caption: caption,
+)
