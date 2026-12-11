@@ -82,5 +82,41 @@
 
 #pagebreak()
 
+#counter(heading).update(0)
+#set heading(
+  numbering: (..nums) => {
+    let n = nums.pos()
+    if n.len() == 1 {
+      numbering("A", n.at(0))
+    } else {
+      let parts = n
+        .enumerate()
+        .map(((i, v)) => numbering(if i == 0 { "A" } else { "1" }, v))
+        .join(".")
+      parts + "."
+    }
+  },
+  supplement: [Appendix],
+)
+#show heading: it => {
+  if it.numbering == none { return it }
+  context {
+    let num = (it.numbering)(..counter(heading).get())
+    set heading(numbering: none)
+    // The replacement heading would otherwise inherit and re-apply the
+    // original heading's font scaling, so reset to the document base size.
+    set text(size: 11pt)
+    if it.level == 1 {
+      heading(level: it.level, [Appendix #num: #it.body])
+    } else {
+      heading(level: it.level, [#num #it.body])
+    }
+  }
+}
+
+#counter(figure.where(kind: image)).update(0)
+#counter(figure.where(kind: table)).update(0)
+#set figure(numbering: n => "A." + str(n))
+
 #include "appendix.typ"
 

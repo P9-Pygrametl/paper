@@ -56,7 +56,7 @@ Bulk loading follows the same overall pattern as pipeline mode, improving perfor
 
 == Asynchronous Extraction
 
-We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous implementations. The detailed workload comparisons and measurements are presented in Appendix @app:results-summary, in @fig:async-results and @tab:async.
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous implementations. The detailed workload comparisons and measurements are presented in @app:results-summary, in @fig:async-results and @tab:async.
 
 For multiprocessing, asynchronous extraction changes execution time from 50.8 to 50.6 s, while free-threading changes from 44.2 to 43.8 s. Sequential execution on the free-threaded build improves from 125.3 to 115.3 s, changing the speedup from 0.91x to 0.98x. However, this difference is small relative to the standard deviations of 14.4 and 10.6 s, respectively.
 
@@ -86,7 +86,7 @@ Source latency has a considerably smaller effect. Adding 5 ms increases executio
 
 To investigate how the benchmarks use additional CPU cores, we pin the entire ETL process tree to physical @P-core:pla using `taskset` and PostgreSQL to @E-core:pla. The database therefore does not compete with the ETL workers for @P-core:pla. The scaling measurements compare each benchmark against its own one-core execution time, and all benchmarks use their individually tuned configurations.
 
-@fig:scaling shows the resulting speedup, but it should be noted the sequential CPython benchmarks are omitted because their execution times remain effectively unchanged as more cores become available. Appendix @app:cpu-scaling presents the complete wall-time table across all benchmarks.
+@fig:scaling shows the resulting speedup, but it should be noted the sequential CPython benchmarks are omitted because their execution times remain effectively unchanged as more cores become available. @app:cpu-scaling presents the complete wall-time table across all benchmarks.
 
 Multiprocessing peaks at four cores, reaching 1.96x speedup before falling to 1.31x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.08x and 1.83x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
 
