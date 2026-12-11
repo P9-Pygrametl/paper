@@ -17,7 +17,13 @@
         .lines
         .map(line => {
           let n = start + line.number - 1
-          let label = if calc.rem(n - start, step) == 0 [#n] else []
+          let label = if line.text.trim() == "..." {
+            []
+          } else if calc.rem(n - start, step) == 0 {
+            [#n]
+          } else {
+            []
+          }
           (
             align(right, text(fill: luma(140), label)),
             if line.text == "" { sym.zws } else {
