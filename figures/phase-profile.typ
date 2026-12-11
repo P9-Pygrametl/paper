@@ -1,16 +1,20 @@
 // Sequential ETL phase profile, 100 pages.
-// Values are percentages of measured CPU time.
+// Values are percentages of profiled execution time.
 
 #let c-extract = rgb("#4c78a8")
+#let c-extract-wait = rgb("#a9c0df")
 #let c-transform = rgb("#8f9aa8")
+#let c-transform-wait = rgb("#d5dae1")
 #let c-load = rgb("#17253a")
-#let c-wait = rgb("#c7cdd6")
+#let c-load-wait = rgb("#7f8da1")
 
 #let wall-data = (
   ("Extract", 1.47, c-extract),
+  ("Extract wait", 0.87, c-extract-wait),
   ("Transform", 3.59, c-transform),
+  ("Transform wait", 0.00, c-transform-wait),
   ("Load", 22.71, c-load),
-  ("Wait", 72.23, c-wait),
+  ("Load wait", 71.35, c-load-wait),
 )
 
 #let point-on-circle(origin, radius, angle) = (
