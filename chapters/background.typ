@@ -28,7 +28,7 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 Transformation happens in Python code, that transform rows as they are read from a source, and in the dimension objects, which map the attribute values of a source row to members of a dimension table. Because a row is a `dict`, transformations are ordinary Python code and can draw on the entire Python ecosystem. `Dimension` provides `lookup()`, `insert()`, and `ensure()` for a dimension table without caching, where `ensure()` looks a member up by its natural key and inserts it if it does not exist. `CachedDimension` keeps lookups in memory to reduce database round trips, `SnowflakedDimension` spreads a dimension over several tables, and @SCD automates Type 1 and Type 2 versioning. As missing members are inserted by `ensure()` and `scdensure()`, this stage also writes to the dimension tables.
 
 *Load:* 
-`FactTable` models the insertion of fact into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BulkFactTable` loads rows from a temporary file through a bulk loader.
+`FactTable` models the insertion of fact into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BulkFactTable` loads rows from a temporary file through a bulk loader, and `BulkDimension` applies the same model to dimension tables.
 
 
 == Parallelism in Python <parallelism>

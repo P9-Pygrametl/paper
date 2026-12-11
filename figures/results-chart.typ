@@ -8,8 +8,8 @@
 #let axis-margin = 1.8cm // space for y-axis label and tick numbers, per chart
 #let chart-gutter = 0.5cm // gap between the two charts
 #let chart-height = 7.5cm
-#let legend-columns = 6
-#let legend-height = 2cm // room reserved for the legend below the charts
+#let legend-columns = 8
+#let legend-height = 2.4cm // room reserved for the legend below the charts
 
 // ---------- Colors ----------
 #let impl-colors = (
@@ -22,6 +22,8 @@
   "pipeline free-threading": rgb("#6A3D9A"), // purple
   "pipeline multiprocessing": rgb("#E69F00"), // orange
   "pipeline sequential": rgb("#8C510A"), // brown
+  seq_bulk: rgb("#17A589"), // teal
+  parallel_bulk: rgb("#C2185B"), // magenta
 )
 
 // ---------- Chart markers ----------
@@ -35,6 +37,8 @@
   "pipeline free-threading": "p5", // pentagon
   "pipeline multiprocessing": "v", // triangle down
   "pipeline sequential": "s5", // five-point star
+  seq_bulk: "p6", // hexagon
+  parallel_bulk: ">", // triangle right
 )
 
 #let group-markers = (
@@ -60,7 +64,7 @@
   if override != none { return override }
 
   let base = impl-colors.at(group.at(0), default: luma(120))
-  if group.at(0).starts-with("cpygrametl") and group.at(1).ends-with("t") {
+  if (group.at(0).starts-with("cpygrametl") or group.at(0) == "parallel_bulk") and group.at(1).ends-with("t") {
     base.lighten(45%)
   } else {
     base
