@@ -229,17 +229,8 @@
     ..plots,
   )
 }
-== CPU-Core Scaling
-To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @fig:scaling shows speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement. A one-core run is the same benchmark restricted to one @P-core. Each benchmark uses its tuned configuration. @tab:scaling gives absolute means and standard deviations.
 
-The parallel pipeline benchmarks gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.16x at eight, while free-threading reaches 2.76x and 3.27x. The last four cores add little, and neither benchmark fills all eight P-cores.
-
-The multiprocessing benchmarks peak at four cores. Multiprocessing reaches 1.94x at four cores but falls to 1.33x at eight, while the async benchmark peaks at 2.07x and falls to 1.81x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the @P-core:pla. The 3.15t benchmarks keep improving through eight cores. *FIGURE OUT WHY.*
-
-Multiprocessing bulk improves to 3.20x at eight cores, and free-threading bulk to 3.33x.
-
-Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilisation rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
-
+// Scaling figure used by the Results section.
 #let scaling-figure(selected-groups, caption, legend-columns: 3) = figure(
   layout(size => stack(
     dir: ttb,

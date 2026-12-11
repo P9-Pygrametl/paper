@@ -42,64 +42,16 @@
 ) <tab:async>
 
 == Appendix D: Scaling Results <app:cpu-scaling>
-#import "@preview/lilaq:0.6.0" as lq
 #import "helpers/results-common.typ": *
 
 #let scaling-path = "results/scaling.csv"
 #let page-size = 100
-#let core-counts = (1, 2, 4, 8)
 
 #let raw-data = csv(scaling-path, row-type: dictionary)
 
 #let rows = raw-data.filter(row => (
   row.valid == "1" and row.returncode == "0" and int(row.pages) == page-size
 ))
-
-#let impl-colors = (
-  cpygrametl1_db: rgb("#0072B2"),
-  cpygrametl1_async_db: rgb("#009E73"),
-  cpygrametl2_db: rgb("#E31A1C"),
-  cpygrametl2_async_db: rgb("#CC79A7"),
-  jython1: rgb("#000000"),
-  jython2: rgb("#7F7F7F"),
-  "pipeline free-threading": rgb("#6A3D9A"),
-  "pipeline multiprocessing": rgb("#E69F00"),
-  "pipeline sequential": rgb("#8C510A"),
-)
-
-#let impl-markers = (
-  cpygrametl1_db: "o",
-  cpygrametl1_async_db: "s",
-  cpygrametl2_db: "^",
-  cpygrametl2_async_db: "d",
-  jython1: "+",
-  jython2: "x",
-  "pipeline free-threading": "p5",
-  "pipeline multiprocessing": "v",
-  "pipeline sequential": "s5",
-)
-
-#let group-markers = (
-  "cpygrametl2_db/cpython-3.15t": "x",
-  "cpygrametl1_db/cpython-3.15t": "s5",
-  "cpygrametl1_async_db/cpython-3.15t": "v",
-)
-
-#let key-of(group) = group.at(0) + "/" + group.at(1)
-
-#let marker-of(group) = group-markers.at(
-  key-of(group),
-  default: impl-markers.at(group.at(0), default: "o"),
-)
-
-#let color-of(group) = {
-  let base = impl-colors.at(group.at(0), default: luma(120))
-  if group.at(0).starts-with("cpygrametl") and group.at(1).ends-with("t") {
-    base.lighten(45%)
-  } else {
-    base
-  }
-}
 
 #let all-groups = {
   let result = ()
@@ -109,9 +61,6 @@
   }
   result.sorted(key: group => (group-name(group), runtime-name(group.at(1))))
 }
-
-// All implementation/runtime combinations from the scaling results.
-#let chart-groups = all-groups
 
 #let values-for(group, cores, metric) = {
   rows
@@ -192,73 +141,14 @@
   )
 }
 
-#let scaling-chart() = {
-  let plots = chart-groups.map(group => {
-    let points = core-counts.map(c => (c, speedup-of(group, c))).filter(point => point.at(1) != none)
-    lq.plot(
-      points.map(point => point.at(0)),
-      points.map(point => point.at(1)),
-      mark: marker-of(group),
-      color: color-of(group),
-    )
-  })
-
-  lq.diagram(
-    xlabel: [Available @P-core:pla],
-    ylabel: [Speedup (x)],
-    legend: none,
-    width: 100%,
-    height: 7cm,
-    xaxis: (ticks: core-counts, subticks: none),
-    yaxis: (ticks: (1, 1.5, 2, 2.5, 3, 3.5), subticks: none),
-    ..plots,
-  )
-}
-
-#let scaling-legend() = {
-  let plots = chart-groups.map(group => lq.plot(
-    (),
-    (),
-    mark: marker-of(group),
-    color: color-of(group),
-    label: label-of(group),
-  ))
-
-  show lq.selector(lq.legend): set grid(columns: (auto,) * 6, column-gutter: 1.2em)
-  show lq.selector(lq.legend): set text(size: 8pt)
-  show: lq.set-grid(stroke: none)
-
-  lq.diagram(
-    width: 100%,
-    height: 2cm,
-    xaxis: none,
-    yaxis: none,
-    legend: (position: top + center),
-    ..plots,
-  )
-}
 == CPU-Core Scaling
-To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @fig:scaling shows speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement. A one-core run is the same benchmark restricted to one @P-core. Each benchmark uses its tuned configuration. @tab:scaling gives absolute means and standard deviations.
+To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @tab:scaling gives speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement, together with absolute means and standard deviations. A one-core run is the same benchmark restricted to one @P-core, and each benchmark uses its tuned configuration.
 
 The parallel pipeline benchmarks gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.17x at eight, while free-threading reaches 2.77x and 3.24x. The last four cores add little, and neither benchmark fills all eight P-cores.
 
 The multiprocessing benchmarks peak at four cores. Multiprocessing reaches 1.96x at four cores but falls to 1.31x at eight, while the async benchmark peaks at 2.08x and falls to 1.83x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the @P-core:pla. The 3.15t benchmarks keep improving through eight cores. *FIGURE OUT WHY.*
 
 Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilisation rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
-
-#figure(
-  layout(size => stack(
-    dir: ttb,
-    spacing: 0.8em,
-    scaling-chart(),
-    scaling-legend(),
-  )),
-  placement: top,
-  scope: "parent",
-  caption: [
-    Speedup at 100-webpage workload by available @P-core:pla, relative to the same benchmark on one @P-core. Values derive from means over 10 runs; the table gives absolute wall times.
-  ],
-) <fig:scaling>
 
 #figure(
   scaling-table(),
