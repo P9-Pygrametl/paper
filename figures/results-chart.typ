@@ -7,7 +7,7 @@
 // Chart layout.
 #let axis-margin = 1.8cm
 #let chart-gutter = 0.5cm
-#let chart-height = 7.5cm
+#let chart-height = 4.5cm
 #let legend-height = 1cm
 
 // ---------- Colors ----------
