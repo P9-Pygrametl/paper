@@ -9,6 +9,7 @@
   ("RSS", "Resident Set Size"),
   ("PDI", "Pentaho Data Integration"),
   ("IPC", "Inter-Process Communication"),
+  ("RTT", "Round-Trip Time"),
   ("RDBMS", "Relational Database Management System"),
   ("SCD", "SlowlyChangingDimension"),
   ("P-core", "performance core"),
