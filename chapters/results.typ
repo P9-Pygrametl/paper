@@ -56,7 +56,7 @@ Bulk loading follows the same overall pattern as pipeline mode, improving perfor
 
 == Asynchronous Extraction
 
-We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous implementations. The detailed workload comparisons and measurements are presented in @app:results-summary, in @fig:async-results and @tab:async.
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in Appendix @app:results-summary, in @fig:async-results and @tab:async.
 
 For multiprocessing, asynchronous extraction changes execution time from 50.8 to 50.6 s, while free-threading changes from 44.2 to 43.8 s. Sequential execution on the free-threaded build improves from 125.3 to 115.3 s, changing the speedup from 0.91x to 0.98x. However, this difference is small relative to the standard deviations of 14.4 and 10.6 s, respectively.
 
@@ -66,11 +66,11 @@ The resource measurements also show no consistent advantage. Asynchronous multip
 
 To investigate the effect of network latency, we add 5 ms of @RTT to either the source or warehouse connection using #link("https://github.com/Shopify/toxiproxy")[Toxiproxy]. We use the 5-page workload and split the added delay evenly between requests and responses. The 0 ms condition serves as a proxied baseline. The detailed results are presented in @fig:latency and @tab:latency in the appendix.
 
-Warehouse latency has a substantially greater effect than source latency. Adding 5 ms increases execution time to approximately 276-281 s for row-by-row implementations, whereas pipeline mode and bulk loading remain between 1.1 and 2.1 s. This difference stems from the roughly 50,000 serialized warehouse round trips required for dimension lookups and inserts across 24,321 page rows. Pipeline mode reduces these to approximately 20-40 round trips, while bulk loading replaces individual operations with batched ones.
+Warehouse latency has a substantially greater effect than source latency. When adding 5 ms the execution time for pipeline mode and bulk loading is between 1.1 and 2.1 s meanwhile the other benchmarks increase to approximately 276-281 s. This difference stems from the roughly 50,000 serialized warehouse round trips required for dimension lookups and inserts across 24,321 page rows. Pipeline mode reduces these to approximately 20-40 round trips, while bulk loading replaces individual operations with batched ones.
 
-The CPU measurements support this explanation: row-by-row implementations use only 2-10% CPU under added warehouse latency, indicating that they spend most of their time waiting. Parallel pipeline and bulk implementations reach approximately 210-300% CPU utilisation, while their sequential variants remain below one core.
+The CPU measurements support this explanation: without pipeline mode and bulk loading benchmarks use only 2-10% CPU under added warehouse latency, indicating that they spend most of their time waiting. Parallel pipeline and bulk benchmarks reach approximately 210-300% CPU utilisation, while their sequential variants remain below one core.
 
-Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the parallel row-by-row implementations and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
+Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the benchmarks and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
 
 == CPU-Core Scaling
 #let filtered-groups = all-groups.filter(group => {
@@ -108,6 +108,6 @@ The dictionary-transfer microbenchmark in the appendix @fig:dict-transfer shows 
 
 // The results show that different approaches address different performance bottlenecks in pygrametl. Free-threading provides a better balance between execution time and memory consumption than multiprocessing, while asynchronous extraction offers little additional benefit. Subinterpreters introduce communication and initialisation overhead that makes them less suitable for dictionary-based ETL operations.
 
-// The largest improvements come from reducing warehouse operations. Pipeline mode achieves speedups of 3.16x, 5.13x, and 7.45x for sequential, multiprocessing, and free-threading execution. Bulk loading achieves 3.37x, 5.57x, and 7.33x, respectively. Both approaches also reduce sensitivity to warehouse latency, which strongly affects row-by-row implementations.
+// The largest improvements come from reducing warehouse operations. Pipeline mode achieves speedups of 3.16x, 5.13x, and 7.45x for sequential, multiprocessing, and free-threading execution. Bulk loading achieves 3.37x, 5.57x, and 7.33x, respectively. Both approaches also reduce sensitivity to warehouse latency, which strongly affects row-by-row implementations. DO NOT FUCKING DARE USE THE ROW-BY-ROW NAME LATER
 
 // Overall, pipeline mode combined with free-threading provides the best performance, while bulk loading offers a comparable alternative without relying on PostgreSQL pipeline mode. Both sequential approaches also reduce total CPU time by avoiding unnecessary database operations and parallel coordination overhead.

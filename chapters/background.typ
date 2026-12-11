@@ -21,13 +21,13 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 
 #include "../figures/pygrametl-workflow.typ"
 
-*Extract:* 
+*Extract:*
 `SQLSource` reads rows from a database through a PEP 249 database connection, and `CSVSource` reads them from a delimited file. `ConnectionWrapper` wraps a PEP 249 connection behind a uniform @RDBMS interface, translating `pyformat` SQL parameters into the target driver's native style and caching translated statements. All database access in `pygrametl` goes through it. Both `SQLSource` and `CSVSource` are standard Python iterables that yield row dictionaries, and they can be used by other objects that filter, join, or transform rows on the fly.
 
-*Transform:* 
+*Transform:*
 Transformation happens in Python code, that transform rows as they are read from a source, and in the dimension objects, which map the attribute values of a source row to members of a dimension table. Because a row is a `dict`, transformations are ordinary Python code and can draw on the entire Python ecosystem. `Dimension` provides `lookup()`, `insert()`, and `ensure()` for a dimension table without caching, where `ensure()` looks a member up by its natural key and inserts it if it does not exist. `CachedDimension` keeps lookups in memory to reduce database round trips, `SnowflakedDimension` spreads a dimension over several tables, and @SCD automates Type 1 and Type 2 versioning. As missing members are inserted by `ensure()` and `scdensure()`, this stage also writes to the dimension tables.
 
-*Load:* 
+*Load:*
 `FactTable` models the insertion of fact into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BulkFactTable` loads rows from a temporary file through a bulk loader, and `BulkDimension` applies the same model to dimension tables.
 
 
@@ -40,7 +40,7 @@ In `pygrametl`, parallelism instead has to be managed programmatically. The deve
 - *Parallel Data Extraction:* `ProcessSource` iterates a source, including any transformations composed into it, in a separate worker over a bounded queue.
 - *Decoupled Dimensions:* `DecoupledDimension` runs all operations on a `Dimension` in a dedicated worker, sends calls to that worker in batches rather than one at a time, and returns `FutureResult` placeholders instead of waiting for results. Surrogate keys can come from a shared `getsharedsequencefactory`, which hands out blocks of unique keys.
 - *Decoupled Fact Tables:* `DecoupledFactTable` works the same way as `DecoupledDimension`, running all operations on a `FactTable` in a dedicated worker and sending calls to it in batches. Before executing a call, it replaces `FutureResult` placeholders with the keys returned by the decoupled dimensions it consumes.
-- *Partitioned Dimensions:* `DimensionPartitioner` distributes the rows of a dimension across several parts, each represented by a `Dimension` object. Calls to `lookup()`, `insert()`, `ensure()`, and `scdensure()` are forwarded to the part selected by a configurable function. By default, this function hashes the row's lookup attributes, ensuring that rows with the same lookup attributes always reach the same part. If the parts are `DecoupledDimension` objects, each runs in its own worker, allowing several workers to serve the same dimension in parallel.
+- *Partitioned Dimensions:* `DimensionPartitioner` distributes the rows of a dimension across several parts, each represented by a `Dimension` object. Calls to `lookup()`, `insert()`, and `ensure()` are forwarded to the part selected by a configurable function. By default, this function hashes the row's lookup attributes, ensuring that rows with the same lookup attributes always reach the same part. If the parts are `DecoupledDimension` objects, each runs in its own worker, allowing several workers to serve the same dimension in parallel.
 
 === Multiprocessing <multiprocessing>
 `pygrametl.parallel` implements the abstractions above with `multiprocessing`, using processes to bypass the @GIL while keeping sequential @ETL logic largely unchanged @Pygrametl2011. Its parallel execution uses `fork`, which means that processes inherit the caller's table objects and caches, so these do not have to be serialized or reconstructed. A new process is a copy of the caller, including its address space and open file descriptors, with memory pages shared copy-on-write until either process writes to them. Because processes do not share mutable memory, row dictionaries and surrogate keys must be serialized and sent to the worker process over queues. `fork` also avoids re-importing modules in the new process.  `pygrametl.parallel` does not check the platform and sets `fork` as the `multiprocessing` start method when it is imported. However, `fork` is unavailable on Windows, so importing the module fails. On macOS, `fork` is considered unsafe because system libraries can start threads, potentially causing subprocesses to crash @PythonMultiprocessingDocs, meaning developers use it at their own risk.
