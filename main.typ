@@ -61,6 +61,7 @@
 #columns(2)[
   #include "chapters/abstract.typ"
   #include "chapters/intro.typ"
+  #include "chapters/relatedworks.typ"
   #include "chapters/background.typ"
   = Approaches to Performance Optimisation <Methods>
   This section presents four approaches to improving the performance of `pygrametl`. We begin by analysing the sequential @ETL workflow to identify potential opportunities for performance improvements. Subinterpreters, free-threading and asynchronous programming were selected as part of the project scope to investigate how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the investigation of asynchronous database operations and included as a fourth approach. In addition, we evaluate a bulk-loading slowly changing dimension added to `pygrametl`, which maintains the dimension from in-memory state and writes buffered versions in bulk instead of looking up and inserting each row.
@@ -74,7 +75,6 @@
   #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"
   #include "chapters/discussion.typ"
-  #include "chapters/relatedworks.typ"
   #include "chapters/conclusion.typ"
   #include "chapters/futurework.typ"
 
@@ -82,6 +82,39 @@
 ]
 
 #pagebreak()
+
+#counter(heading).update(0)
+#set heading(
+  numbering: (..nums) => {
+    let n = nums.pos()
+    if n.len() == 1 {
+      numbering("A", n.at(0))
+    } else {
+      let parts = n.enumerate().map(((i, v)) => numbering(if i == 0 { "A" } else { "1" }, v)).join(".")
+      parts + "."
+    }
+  },
+  supplement: [Appendix],
+)
+#show heading: it => {
+  if it.numbering == none { return it }
+  context {
+    let num = (it.numbering)(..counter(heading).get())
+    set heading(numbering: none)
+    // The replacement heading would otherwise inherit and re-apply the
+    // original heading's font scaling, so reset to the document base size.
+    set text(size: 11pt)
+    if it.level == 1 {
+      heading(level: it.level, [Appendix #num: #it.body])
+    } else {
+      heading(level: it.level, [#num #it.body])
+    }
+  }
+}
+
+#counter(figure.where(kind: image)).update(0)
+#counter(figure.where(kind: table)).update(0)
+#set figure(numbering: n => "A." + str(n))
 
 #include "appendix.typ"
 

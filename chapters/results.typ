@@ -1,25 +1,113 @@
+
+#import "../figures/results-summary.typ": (
+  async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table,
+)
+#import "../figures/results-chart.typ": (
+  async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
+)
+#import "result_scaling.typ": all-groups, scaling-figure
+#import "../helpers/results-common.typ": group-name
+
 = Results <sec:results>
 
-#include "../figures/results-summary.typ"
+We evaluate the performance of the different approaches using execution time, CPU utilisation, and memory consumption. We first establish the sequential CPython baseline, then examine parallel execution and asynchronous extraction. We also investigate subinterpreters, PostgreSQL pipeline mode, and bulk loading, as well as the effect of network latency on source and warehouse database access. Finally, we examine how the benchmarks scale across additional performance CPU cores.
 
-@tab:summary shows the results at 100-webpage workload, with the sequential CPython baseline at 113.5 s as reference.
+== Baseline
 
-Without pipelining, parallel execution roughly halves the execution time. Multiprocessing provides a speedup of 2.24x, at the cost of about three times the memory, 311~MB peak PSS against 105 MB. Free-threading is faster still with a 2.57x speedup, and uses 122~MB less memory than multiprocessing, which is consistent with threads sharing memory instead of copying it. Free-threading only pays off with parallel execution: sequential code is about 10% slower on the free-threaded build. The parallel Jython benchmark provides a speedup of 2.28x, comparable to CPython multiprocessing, but peaks at 3.8~GB of memory and 325% CPU utilisation, against 167% for CPython multiprocessing, while sequential Jython achieves 1.79x.
+The sequential CPython benchmark serves as the reference baseline for all speedup calculations. The full summary of all benchmarks can be found in @app:results-summary. At the 100-webpage workload, the baseline completes execution in 113.5 s on average, with a standard deviation of 14.1 s. It consumes 105 MB of peak PSS and achieves 40% CPU utilisation. The relatively low CPU utilisation indicates that the benchmark spends considerable time waiting rather than continuously executing Python code.
 
-Asynchronous extraction provides no meaningful gain over its synchronous counterparts. For sequential execution, the speedup shifts from 1.00x to 1.07x on standard CPython and from 0.91x to 0.98x on free-threaded CPython, which is small relative to the baseline's 14.1~s standard deviation. With multiprocessing and free-threading the speedups are virtually unchanged, from 2.24x and 2.57x to 2.24x and 2.59x, respectively.
+== Parallel Execution
 
-The largest gains come from reducing database round trips. Pipeline mode speeds up the sequential benchmark by 3.16x, and combining it with multiprocessing and free-threading speeds up execution by 5.13x and 7.45x, respectively. The bulk-loading dimension reaches 3.37x sequentially, 5.57x with multiprocessing, and 7.33x with free-threading, so the free-threading bulk and pipeline variants are within 1.6% of each other. Each technique also beats its row-by-row counterpart, and the pipelined and bulk benchmarks are far more stable, with standard deviations of at most 0.3~s against 14.1~s for the baseline.
+We compare the performance of the sequential baseline with multiprocessing and free-threading in CPython, alongside the existing Jython benchmark. @fig:parallel-results compares execution time and total CPU time across workloads.
 
-Across all three execution modes (sequential, multiprocessing, free-threading), pipelining multiplies performance by roughly two- to threefold: it increases the speedup of sequential execution from 1.00x to 3.16x, multiprocessing from 2.24x to 5.13x, and free-threading from 2.57x to 7.45x. This gain is consistent with the CPU idling less on database replies, pushing CPU utilisation from 40% to 88% for sequential execution, from 167% to 316% for multiprocessing, and from 184% to 431% for free-threading.
+#workload-figure(
+  parallel-chart-groups,
+  [Mean execution time (left) and mean total CPU time (right) by workload for the non-pipelined parallel benchmarks.],
+  legend-columns: 3,
+) <fig:parallel-results>
 
-#include "../figures/results-chart.typ"
+Multiprocessing reduces execution time to 50.8 s, providing a speedup of 2.24x. However, its peak memory consumption increases to 311 MB, approximately three times that of the sequential baseline.
 
-The headline speedups of the parallel benchmarks partly reflect higher multi-core utilisation rather than proportional per-core efficiency. @fig:time illustrates this trade-off across workloads for both wall-clock execution time and total CPU time. While execution time grows roughly linearly, the pipelined and bulk benchmarks maintain the top speedups across all tested workloads: pipeline free-threading 6.7 to 7.5x, free-threading bulk 6.5 to 7.3x, multiprocessing pipeline 4.8 to 5.1x, and multiprocessing bulk 5.3 to 5.6x. The total CPU time panel shows that every parallel benchmark requires more aggregate CPU time than the sequential baseline. Pipelined sequential execution and sequential bulk are the only benchmarks that substantially lower total CPU time, consistent with removing idle waiting without adding parallel coordination overhead.
+Free-threading performs better, completing execution in 44.2 s with a speedup of 2.57x. Its peak PSS is 189 MB, 122 MB less than multiprocessing. This is consistent with threads sharing memory rather than maintaining separate worker processes. However, free-threading does not improve sequential execution. The sequential free-threaded benchmark takes 125.3 s, approximately 10% longer than standard CPython.
 
-#include "result_latency.typ"
-#include "result_scaling.typ"
+The Jython benchmark achieves a speedup of 1.79x in sequential execution and 2.28x in parallel execution. Its parallel performance is comparable to CPython multiprocessing, but comes at a substantially higher memory cost. Peak PSS reaches approximately 3.8 GB, compared with 311 MB for CPython multiprocessing. Jython also reaches 325% CPU utilisation, compared with 167% for CPython multiprocessing.
 
-== sub vs mp
-The experiments are conducted with up to eight workers, corresponding to the number of performance cores available on the benchmark machine. Each configuration is repeated ten times to assess performance and variability between runs. Worker initialisation costs are measured separately.
+== Pipeline Mode
 
-While the microbenchmarks indicate benefits in task distribution and memory consumption, subinterpreters introduce greater overhead when transferring dictionaries and initialising workers. As `pygrametl` represents rows as dictionaries, this communication overhead is particularly relevant when transferring rows between parallel @ETL operations. Unlike multiprocessing with `fork`, subinterpreters cannot inherit Python objects from the parent interpreter. Objects required by each worker would therefore need to be transferred or initialised within its interpreter. Supporting subinterpreters would also require adapting worker creation and communication between workers. Given the overhead associated with dictionary transfer and the changes required to support subinterpreters, we decided not to pursue a subinterpreter-based implementation of `pygrametl`.
+#workload-figure(
+  pipeline-chart-groups,
+  [Mean execution time (left) and mean total CPU time (right) by workload for pipelined execution.],
+  legend-columns: 3,
+) <fig:pipeline-results>
+
+Pipeline mode improves performance across all three execution models, achieving speedups of 3.16x sequentially, 5.13x with multiprocessing, and 7.45x with free-threading. These improvements coincide with increased CPU utilisation: 40% to 88%, 167% to 316%, and 184% to 431%, respectively, indicating that workers spend less time waiting for database responses and more time performing useful work. Execution also becomes considerably more stable, with standard deviations of at most 0.2 s compared with 14.1 s for the sequential baseline.
+
+== Bulk Loading
+
+Bulk loading provides an alternative to pipeline mode. It maintains the current version of each dimension member in memory, finalizes superseded versions, and inserts the results in batches using an explicit multi-row loader. Unlike pipeline mode, it does not depend on a vendor-specific protocol feature. Figure @fig:bulk-results compares execution time and total CPU time across workloads.
+
+#workload-figure(
+  bulk-chart-groups,
+  [Mean execution time (left) and mean total CPU time (right) by workload for bulk loading.],
+  legend-columns: 3,
+) <fig:bulk-results>
+
+Bulk loading follows the same overall pattern as pipeline mode, improving performance across sequential, multiprocessing, and free-threading execution. Free-threading bulk achieves a speedup of 7.33x, close to the 7.45x achieved by pipeline free-threading. The results demonstrate that bulk loading provides comparable performance without relying on PostgreSQL pipeline mode. It also produces considerably more stable execution times, with standard deviations of at most 0.3 s.
+
+== Asynchronous Extraction
+
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in Appendix @app:results-summary, in @fig:async-results and @tab:async.
+
+For multiprocessing, asynchronous extraction changes execution time from 50.8 to 50.6 s, while free-threading changes from 44.2 to 43.8 s. Sequential execution on the free-threaded build improves from 125.3 to 115.3 s, changing the speedup from 0.91x to 0.98x. However, this difference is small relative to the standard deviations of 14.4 and 10.6 s, respectively.
+
+The resource measurements also show no consistent advantage. Asynchronous multiprocessing increases peak PSS from 311 to 431 MB and CPU utilisation from 167% to 175%. In contrast, asynchronous free-threading reduces peak PSS from 189 to 139 MB and CPU utilisation from 184% to 156%. The sequential free-threaded variant shows only small differences, with peak PSS falling from 132 to 127 MB and CPU utilisation changing from 41% to 43%. Overall, asynchronous extraction does not provide a meaningful or consistent performance improvement for the evaluated workload.
+
+== Source and Warehouse Latency
+
+To investigate the effect of network latency, we add 5 ms of @RTT to either the source or warehouse connection using #link("https://github.com/Shopify/toxiproxy")[Toxiproxy]. We use the 5-page workload and split the added delay evenly between requests and responses. The 0 ms condition serves as a proxied baseline. The detailed results are presented in @fig:latency and @tab:latency in the appendix.
+
+Warehouse latency has a substantially greater effect than source latency. When adding 5 ms the execution time for pipeline mode and bulk loading is between 1.1 and 2.1 s meanwhile the other benchmarks increase to approximately 276-281 s. This difference stems from the roughly 50,000 serialized warehouse round trips required for dimension lookups and inserts across 24,321 page rows. Pipeline mode reduces these to approximately 20-40 round trips, while bulk loading replaces individual operations with batched ones.
+
+The CPU measurements support this explanation: without pipeline mode and bulk loading benchmarks use only 2-10% CPU under added warehouse latency, indicating that they spend most of their time waiting. Parallel pipeline and bulk benchmarks reach approximately 210-300% CPU utilisation, while their sequential variants remain below one core.
+
+Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the benchmarks and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
+
+== CPU-Core Scaling <subsec:core-scaling>
+#let filtered-groups = all-groups.filter(group => {
+  let name = group-name(group)
+  name == "jython sequential" or not name.contains("sequential")
+})
+
+#scaling-figure(
+  filtered-groups,
+  [Speedup at 100-webpage workload by available @P-core:pla, relative to the same benchmark on one @P-core. Values derive from means over 10 runs; the table gives absolute wall times.],
+  legend-columns: 8,
+) <fig:scaling>
+
+To investigate how the benchmarks use additional CPU cores, we pin the entire ETL process tree to physical @P-core:pla using `taskset` and PostgreSQL to @E-core:pla. The database therefore does not compete with the ETL workers for @P-core:pla. The scaling measurements compare each benchmark against its own one-core execution time, and all benchmarks use their individually tuned configurations.
+
+@fig:scaling shows the resulting speedup, but it should be noted the sequential CPython benchmarks are omitted because their execution times remain effectively unchanged as more cores become available. @app:cpu-scaling presents the complete wall-time table across all benchmarks.
+
+Multiprocessing peaks at four cores, reaching 1.96x speedup before falling to 1.31x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.08x and 1.83x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
+
+Pipeline multiprocessing reaches 3.08x speedup at four cores and 3.17x at eight, while pipeline free-threading reaches 2.77x and 3.24x, respectively. Additional cores provide limited benefit.
+
+At eight cores, multiprocessing bulk reaches 3.20x speedup and free-threading bulk 3.33x, slightly exceeding their pipelined counterparts.
+
+Jython sequential reaches 1.91x speedup at two cores, with little improvement at eight (2.00x). Jython multiprocessing scales to 3.53x, the highest result, but has a substantially larger memory footprint than CPython.
+
+== Subinterpreters vs. Multiprocessing
+
+We also investigated whether subinterpreters could provide an alternative to multiprocessing without requiring separate operating system processes. The microbenchmarks indicate benefits in task distribution and memory consumption. However, subinterpreters introduce greater overhead when transferring dictionaries and initialising workers.
+
+This is particularly relevant to pygrametl, where rows are represented as dictionaries and must be transferred between parallel ETL operations. Unlike multiprocessing with `fork`, subinterpreters cannot inherit Python objects from the parent interpreter. Objects required by each worker must therefore be transferred or initialised within its interpreter.
+
+The dictionary-transfer microbenchmark in the appendix @fig:dict-transfer shows that multiprocessing queues achieve higher throughput than subinterpreters across the tested dictionary sizes. Supporting subinterpreters would additionally require adapting worker creation and communication between workers. Given the overhead associated with dictionary transfer and the implementation changes required, we decided not to pursue a subinterpreter-based implementation of pygrametl.
+
+// == Overall Comparison
+
+// The results show that different approaches address different performance bottlenecks in pygrametl. Free-threading provides a better balance between execution time and memory consumption than multiprocessing, while asynchronous extraction offers little additional benefit. Subinterpreters introduce communication and initialisation overhead that makes them less suitable for dictionary-based ETL operations.
+
+// The largest improvements come from reducing warehouse operations. Pipeline mode achieves speedups of 3.16x, 5.13x, and 7.45x for sequential, multiprocessing, and free-threading execution. Bulk loading achieves 3.37x, 5.57x, and 7.33x, respectively. Both approaches also reduce sensitivity to warehouse latency, which strongly affects row-by-row implementations. DO NOT FUCKING DARE USE THE ROW-BY-ROW NAME LATER
+
+// Overall, pipeline mode combined with free-threading provides the best performance, while bulk loading offers a comparable alternative without relying on PostgreSQL pipeline mode. Both sequential approaches also reduce total CPU time by avoiding unnecessary database operations and parallel coordination overhead.
