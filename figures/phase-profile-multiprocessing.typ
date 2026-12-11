@@ -1,23 +1,20 @@
 // Multiprocessing ETL phase profile, 100 pages.
-// Values are percentages of measured ETL wall-clock time
-// excluding data generation and schema reset.
+// Values are percentages of accumulated profiled process time.
 
-#let c-page = rgb("#17253a")
 #let c-extract = rgb("#4c78a8")
-#let c-fact = rgb("#5b7a75")
+#let c-extract-wait = rgb("#a9c0df")
 #let c-transform = rgb("#8f9aa8")
-#let c-date = rgb("#b8a27a")
-#let c-test = rgb("#7a8c5b")
-#let c-commit = rgb("#c7cdd6")
+#let c-transform-wait = rgb("#d5dae1")
+#let c-load = rgb("#17253a")
+#let c-load-wait = rgb("#7f8da1")
 
 #let wall-data = (
-  ("Page dimension", 11.74, c-page),
-  ("Extraction and merge", 11.00, c-extract),
-  ("Fact insertion", 64.09, c-fact),
-  ("Transformation", 2.29, c-transform),
-  ("Date dimension", 5.34, c-date),
-  ("Test dimension", 4.41, c-test),
-  ("Commit", 1.06, c-commit),
+  ("Extract", 1.23, c-extract),
+  ("Extract wait", 1.04, c-extract-wait),
+  ("Transform", 5.99, c-transform),
+  ("Transform wait", 7.18, c-transform-wait),
+  ("Load", 25.05, c-load),
+  ("Load wait", 59.52, c-load-wait),
 )
 
 #let point-on-circle(origin, radius, angle) = (
@@ -105,7 +102,6 @@
     )
   ],
   caption: [
-    Distribution of measured wall-clock time across
-    @ETL phases using multiprocessing.
+    Profiled time distribution across multiprocessing ETL phases.
   ],
 ) <fig-phase-profile-multiprocessing>
