@@ -50,7 +50,7 @@ We implemented `PipelinedConnectionWrapper` as a subclass of `ConnectionWrapper`
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Statement queueing, row-return heuristic, and result synchronisation. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1373-L1417")[[PipelinePipelinedConnectionWrapper]].],
+  caption: [Statement queueing, row-return heuristic, and result synchronisation. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1373-L1417")[PipelinedConnectionWrapper].],
 ) <lst:execute>
 
 The pipelined wrapper must also coordinate with bulk loading. PostgreSQL's `COPY` command switches the connection into a dedicated streaming subprotocol and cannot run inside an active pipeline @PostgreSQLPipelineDocs. Bulk loaders obtain a raw cursor through `cursor()` to call `copy()`, so the wrapper overrides this method, as shown in @lst:cursor: `suspend_pipeline()` flushes pending writes and exits the pipeline context before the cursor is returned. This hooks into the existing bulk-loading path without modifying the loaders. Pipeline mode is re-entered lazily by `_ensure_pipeline()` on the next `execute()` or `executemany()`, so the cost is one synchronisation per bulk load. `commit()` also synchronises before delegating to `ConnectionWrapper.commit()`, so that all queued statements have executed, and any errors have surfaced, before the transaction is committed. In parallel workflows, `shareconnectionwrapper` runs the wrapper in a single dedicated worker, so wrapping `PipelinedConnectionWrapper` with it lets decoupled dimension and fact workers submit their statements into one shared pipeline.
@@ -72,5 +72,5 @@ The pipelined wrapper must also coordinate with bulk loading. PostgreSQL's `COPY
   ),
   kind: "listing",
   supplement: [Listing],
-  caption: [Leaving pipeline mode in `cursor()` so that COPY can run. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1385-L1389")[[PipelinePipelinedConnectionWrapper]].],
+  caption: [Leaving pipeline mode in `cursor()` so that COPY can run. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1385-L1389")[PipelinedConnectionWrapper].],
 ) <lst:cursor>

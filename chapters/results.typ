@@ -44,7 +44,7 @@ Pipeline mode improves performance across all three execution models, achieving 
 
 == Bulk Loading
 
-Bulk loading provides an alternative to pipeline mode. It maintains the current version of each dimension member in memory, finalizes superseded versions, and inserts the results in batches using an explicit multi-row loader. Unlike pipeline mode, it does not depend on a vendor-specific protocol feature. Figure @fig:bulk-results compares execution time and total CPU time across workloads.
+Bulk loading provides an alternative to pipeline mode. It maintains the current version of each dimension member in memory, finalises superseded versions, and inserts the results in batches using an explicit multi-row loader. Unlike pipeline mode, it does not depend on a vendor-specific protocol feature. @fig:bulk-results compares execution time and total CPU time across workloads.
 
 #workload-figure(
   bulk-chart-groups,
@@ -56,7 +56,7 @@ Bulk loading follows the same overall pattern as pipeline mode, improving perfor
 
 == Asynchronous Extraction
 
-We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in Appendix @app:results-summary, in @fig:async-results and @tab:async.
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, including sequential execution on the free-threaded build. The results show little to no improvement over the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in @app:results-summary, in @fig:async-results and @tab:async.
 
 For multiprocessing, asynchronous extraction changes execution time from 50.8 to 50.6 s, while free-threading changes from 44.2 to 43.8 s. Sequential execution on the free-threaded build improves from 125.3 to 115.3 s, changing the speedup from 0.91x to 0.98x. However, this difference is small relative to the standard deviations of 14.4 and 10.6 s, respectively.
 
@@ -66,11 +66,11 @@ The resource measurements also show no consistent advantage. Asynchronous multip
 
 To investigate the effect of network latency, we add 5 ms of @RTT to either the source or warehouse connection using #link("https://github.com/Shopify/toxiproxy")[Toxiproxy]. We use the 5-page workload and split the added delay evenly between requests and responses. The 0 ms condition serves as a proxied baseline. The detailed results are presented in @fig:latency and @tab:latency in the appendix.
 
-Warehouse latency has a substantially greater effect than source latency. When adding 5 ms the execution time for pipeline mode and bulk loading is between 1.1 and 2.1 s meanwhile the other benchmarks increase to approximately 276-281 s. This difference stems from the roughly 50,000 serialized warehouse round trips required for dimension lookups and inserts across 24,321 page rows. Pipeline mode reduces these to approximately 20-40 round trips, while bulk loading replaces individual operations with batched ones.
+Warehouse latency has a substantially greater effect than source latency. When adding 5 ms, the execution time for pipeline mode and bulk loading is between 1.1 and 2.1 s, while the other benchmarks increase to approximately 276-281 s. This difference stems from the roughly 50,000 serialised warehouse round trips required for dimension lookups and inserts across 24,321 page rows. Pipeline mode reduces these to approximately 20-40 round trips, while bulk loading replaces individual operations with batched ones.
 
-The CPU measurements support this explanation: without pipeline mode and bulk loading benchmarks use only 2-10% CPU under added warehouse latency, indicating that they spend most of their time waiting. Parallel pipeline and bulk benchmarks reach approximately 210-300% CPU utilisation, while their sequential variants remain below one core.
+The CPU measurements support this explanation: without pipeline mode and bulk loading, benchmarks use only 2-10% CPU under added warehouse latency, indicating that they spend most of their time waiting. Parallel pipeline and bulk benchmarks reach approximately 210-300% CPU utilisation, while their sequential variants remain below one core.
 
-Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the benchmarks and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialized warehouse operations, rather than source extraction, as the dominant latency bottleneck.
+Source latency has a considerably smaller effect. Adding 5 ms increases execution time by approximately 4.0-4.5 s for synchronous sequential execution and 1.6-2.1 s for asynchronous extraction. The increases are only 0.2-1.7 s for the benchmarks and at most 0.4 s for pipeline and bulk loading. This suggests that source communication is already largely amortised by the configured fetch size. Overall, the results identify serialised warehouse operations, rather than source extraction, as the dominant latency bottleneck.
 
 == CPU-Core Scaling <subsec:core-scaling>
 #let filtered-groups = all-groups.filter(group => {
