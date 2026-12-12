@@ -1,4 +1,4 @@
-// ── Colours ───────────────────────────────────────────
+// ── Colors ───────────────────────────────────────────
 #let c-dark = rgb("#17253a")
 #let c-green = rgb("#17253a")
 #let c-line = rgb("#3c4654")
@@ -20,7 +20,7 @@
   ],
 )
 
-// Vertical downward arrow (shaft + arrowhead), centred in the gap
+// Vertical downward arrow (shaft + arrowhead), centered in the gap
 #let arrow = {
   let gap = 16pt
   let pad = 2pt

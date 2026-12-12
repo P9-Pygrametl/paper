@@ -17,7 +17,7 @@
   cpygrametl2_db: rgb("#E31A1C"), // red
   cpygrametl2_async_db: rgb("#CC79A7"), // pink
   jython1: rgb("#000000"), // black
-  jython2: rgb("#7F7F7F"), // grey
+  jython2: rgb("#7F7F7F"), // gray
   "pipeline free-threading": rgb("#6A3D9A"), // purple
   "pipeline multiprocessing": rgb("#E69F00"), // orange
   "pipeline sequential": rgb("#8C510A"), // brown

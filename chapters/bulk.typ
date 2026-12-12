@@ -3,7 +3,7 @@
 
 == Bulk Loading <bulk>
 
-The existing `SlowlyChangingDimension` maintains a slowly changing dimension one member at a time: `scdensure()` performs a lookup and then inserts or updates the new version. On a remote warehouse, each statement waits for a reply, so the cost grows with the number of members. For a large dimension, these serialised lookups and inserts can dominate the loading phase even when the source data is read in large batches.
+The existing `SlowlyChangingDimension` maintains a slowly changing dimension one member at a time: `scdensure()` performs a lookup and then inserts or updates the new version. On a remote warehouse, each statement waits for a reply, so the cost grows with the number of members. For a large dimension, these serialized lookups and inserts can dominate the loading phase even when the source data is read in large batches.
 
 `BulkSlowlyChangingDimension` removes the database lookup from this decision. It keeps the current version of every member in memory, compares incoming rows against that state, buffers new versions, and writes them in bulk when the buffer fills or `endload()` is called. Superseded versions are closed with buffered updates at the same point. Version decisions therefore remain local, and the warehouse only receives the resulting inserts and updates. The class requires `prefill=True` and `cachesize=-1` so that the in-memory state is complete when loading starts, and `endload()` is idempotent.
 

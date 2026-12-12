@@ -57,7 +57,7 @@
       Wait for reply
       #h(0.6em)
       #box(width: 0.7em, height: 0.7em, fill: c-sync)
-      Synchronisation
+      Synchronization
     ]
   }),
   kind: image,
