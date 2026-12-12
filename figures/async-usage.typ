@@ -52,7 +52,7 @@
   supplement: [Listing],
   caption: [
     Prefetching and yielding rows in
-    #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/asyncdatasources.py#L56-L130")[[AsyncSQLSource]].
+    #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/asyncdatasources.py#L56-L130")[AsyncSQLSource].
     Ellipses indicate omitted code.
   ],
 ) <lst-async-usage>

@@ -11,7 +11,7 @@
   ("IPC", "Inter-Process Communication"),
   ("RTT", "Round-Trip Time"),
   ("RDBMS", "Relational Database Management System"),
-  ("SCD", "SlowlyChangingDimension"),
+  ("SCD", "Slowly Changing Dimension"),
   ("P-core", "performance core"),
   ("E-core", "efficiency core"),
 )

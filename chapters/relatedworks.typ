@@ -15,7 +15,7 @@ Embedded analytical databases run in the same process as the application, allowi
 Query engines execute data-processing operations such as filtering, joining, and aggregation. They can be part of a complete database system or provided as reusable components for integration into other systems. Velox provides reusable query-execution components that can be integrated into analytical systems @Pedreira2022Velox. Apache Arrow DataFusion is an embeddable query engine that supports SQL and DataFrame operations using Apache Arrow's columnar in-memory format, which organizes data by column rather than by row @Lamb2024DataFusion.
 
 
-== Parallel Execution in Python <parallelism>
+== Parallel Execution in Python <related-parallelism>
 
 Lion et al. found that the cost of serializing and transferring data between processes can outweigh the benefits of multiprocessing in workloads involving frequent data exchange @Lion2022. Zholdybay and Aituov compared multiprocessing, multithreading, and hybrid execution across different workloads, reporting increased memory consumption with multiprocessing alongside speedups for CPU-bound tasks @ZholdybayAituov2025.
 
