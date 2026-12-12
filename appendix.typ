@@ -147,7 +147,7 @@ The parallel pipeline benchmarks gain most of their speed by four cores. Pipelin
 
 The multiprocessing benchmarks peak at four cores. Multiprocessing reaches 1.96x at four cores but falls to 1.31x at eight, while the async benchmark peaks at 2.08x and falls to 1.83x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the @P-core:pla. The 3.15t benchmarks keep improving through eight cores.
 
-Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilisation rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
+Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilization rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
 
 #figure(
   scaling-table(),

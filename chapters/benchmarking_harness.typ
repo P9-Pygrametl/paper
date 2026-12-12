@@ -3,7 +3,7 @@
 #show: numbered-listings
 
 == Benchmark Harness
-To evaluate the effectiveness across the sequential, asynchronous, multiprocessing, free-threaded, pipelined, and Jython approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilisation shows how effectively the cores are used.
+To evaluate the effectiveness across the sequential, asynchronous, multiprocessing, free-threaded, pipelined, and Jython approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time shows whether a speedup comes from using more cores or from doing less work, and CPU utilization shows how effectively the cores are used.
 
 Memory footprint is also important because the concurrency models differ in memory overhead. Multiprocessing spawns separate operating system processes that duplicate memory pages as workers modify inherited objects. Jython executes inside a @JVM, which incurs a high baseline memory footprint from the virtual machine and its libraries, but its workers share a single address space and avoid duplicating data across workers. Free-threaded CPython workers likewise share a single address space within one process, avoiding both multi-process page duplication and @JVM startup overhead.
 
@@ -99,7 +99,7 @@ We report Peak @PSS rather than Virtual Memory Size or @RSS as our memory metric
           [Wall time], [Elapsed real time of the run, including interpreter startup and shutdown],
           [CPU time], [Processor time of the run, including all child processes],
           [Peak @PSS], [Maximum sampled sum of the @PSS over the process tree, polled roughly every 50 ms],
-          [CPU utilisation],
+          [CPU utilization],
           [CPU time divided by wall time],
           table.hline(),
         )
@@ -123,8 +123,8 @@ We therefore built _run\_all_, a small Python package that executes each benchma
     let navy = rgb("#17253a")
     let teal = rgb("#5b7a75")
 
-    // A card with a coloured header strip, like the star-schema tables
-    // A card with a coloured header strip, like the star-schema tables
+    // A card with a colored header strip, like the star-schema tables
+    // A card with a colored header strip, like the star-schema tables
     let card(x0, y0, x1, y1, head-h, head-fill, title, body) = {
       rect((x0, y1 - head-h), (x1, y1), fill: head-fill, stroke: 0.8pt + navy)
       rect((x0, y0), (x1, y1 - head-h), fill: white, stroke: 0.8pt + navy)
@@ -289,6 +289,6 @@ This validation uncovered a concurrency bug in pygrametl's `SharedConnectionWrap
 
 The candidate values in @tab:tuning were chosen based on preliminary runs during development and to evaluate a broad range of configurations. Because optimal values depend on workload size, we tune at 4.5 million fact rows, the largest workload, and use the selected configuration for the smaller workloads.
 
-Testing all combinations is infeasible: across the 16 benchmarks, exhaustive search spans 2,960 configurations. We therefore use Coordinate Descent @wright2015coordinate, tuning one parameter at a time while holding the others fixed. A pass visits all exposed parameters of a benchmark in randomised order; for each parameter, every candidate value is run twice following @fig:harness to mitigate single-run jitter, and the value with the lowest median wall time is retained. Passes repeat until a pass makes no changes or a cap of three passes is reached, which bounds worst-case cost to 1,236 runs and suffices given the two to five discrete parameters per benchmark. The trade-off is that Coordinate Descent finds a local optimum and does not jointly tune interacting parameters such as `batchsize` and `queuesize`. Because an incumbent configuration is re-evaluated as subsequent parameters are tuned, final selection considers only configurations measured at least four times and selects the one with the lowest median wall time.
+Testing all combinations is infeasible: across the 16 benchmarks, exhaustive search spans 2,960 configurations. We therefore use Coordinate Descent @wright2015coordinate, tuning one parameter at a time while holding the others fixed. A pass visits all exposed parameters of a benchmark in randomized order; for each parameter, every candidate value is run twice following @fig:harness to mitigate single-run jitter, and the value with the lowest median wall time is retained. Passes repeat until a pass makes no changes or a cap of three passes is reached, which bounds worst-case cost to 1,236 runs and suffices given the two to five discrete parameters per benchmark. The trade-off is that Coordinate Descent finds a local optimum and does not jointly tune interacting parameters such as `batchsize` and `queuesize`. Because an incumbent configuration is re-evaluated as subsequent parameters are tuned, final selection considers only configurations measured at least four times and selects the one with the lowest median wall time.
 
 @tab:tuning-sensitivity gives the tuning sensitivity and @tab:tuning-selected gives the configurations selected by the tuning procedure. Across the sequential and sequential async benchmarks, the per-benchmark spread between the best and worst tested configuration ranges from 43% to 75%. The eight parallel CPython benchmarks range from 10% to 27%, the two Jython benchmarks are 6% and 12%, and pipeline sequential and sequential bulk are both 9%.

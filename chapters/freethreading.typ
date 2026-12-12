@@ -10,4 +10,4 @@ To support free-threading in CPython, we extended `pygrametl.parallel` to select
 
 #include "../figures/freethreading.typ"
 
-By using threads, workers operate within a shared address space, removing the need to serialise data when transferring it between workers and avoiding memory duplication associated with copy-on-write. Furthermore, the thread-based implementation removes the dependency on `fork`, making it possible to support platforms such as Windows.
+By using threads, workers operate within a shared address space, removing the need to serialize data when transferring it between workers and avoiding memory duplication associated with copy-on-write. Furthermore, the thread-based implementation removes the dependency on `fork`, making it possible to support platforms such as Windows.
