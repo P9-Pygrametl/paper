@@ -1,25 +1,36 @@
-#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
-#show: numbered-listings
+#import "@preview/codly:2.0.0" as codly
 
 == Pipeline Mode <pipeline_mode>
 
-When SQL statements are executed synchronously, the client transmits a query and blocks on the network until the database executes it and returns a response. PostgreSQL's wire protocol supports a pipeline mode that decouples statement submission from result retrieval @PostgreSQLPipelineDocs. Within a pipeline, the client sends a continuous stream of statements without waiting for acknowledgments. The database still executes these statements sequentially in FIFO order, while the client reads the accumulated responses only when it issues a synchronization barrier, as shown in @fig:pipeline. Unlike `pygrametl`'s standard `ConnectionWrapper`, which works with any PEP 249 database driver, pipeline mode relies on PostgreSQL's wire protocol and psycopg 3 @psycopg3, restricting this optimization to PostgreSQL targets.
+In synchronous execution, each SQL statement blocks on the network until the database executes it and returns a response. PostgreSQL's wire protocol supports a pipeline mode that decouples statement submission from result retrieval @PostgreSQLPipelineDocs. The client streams statements sequentially without waiting for replies, the database executes them in order, and the client defers reading responses until a synchronization boundary, as shown in @fig:pipeline. At synchronization, the client flushes buffered statements, sends a `Sync` message, and blocks until all pending responses arrive.
+
+Data warehouse loading issues many small `INSERT` and `UPDATE` statements without needing immediate replies, making it well suited for pipeline mode. However, a pipeline must synchronize before reading a result, such as after a `SELECT` or `RETURNING` clause, and synchronizes periodically after `sync_threshold` writes to bound buffer growth and surface errors at predictable intervals. Because each cache miss issues a `SELECT` that forces a synchronization, pipeline mode performs best when dimension caches are prefilled and large enough to hold the working set.
 
 #include "../figures/pipeline-timeline.typ"
 
-In an @ETL workflow, extraction and loading have different communication patterns. Data extractors such as `SQLSource` execute a single `SELECT` query and retrieve rows in large batches, leaving no independent statements to pipeline. On the target warehouse side, however, dimension and fact tables issue many small, independent `INSERT` and `UPDATE` statements whose return values are not needed. A dimension lookup served from an in-memory cache avoids querying the warehouse altogether, whereas a cache miss issues a `SELECT` and blocks immediately for the result. Pipeline mode therefore targets the warehouse connection and performs best when dimension caches have sufficient capacity for the working set, paired with prefilling when loading against existing dimension tables, so that warehouse traffic consists primarily of non-blocking writes.
-
-We implemented `PipelinedConnectionWrapper` as a subclass of `ConnectionWrapper`. On initialization, the wrapper enters a psycopg pipeline context and registers itself as the default target connection so existing `pygrametl` table abstractions use it without code changes. Rather than waiting for a server reply, `execute()` and `executemany()` queue statements in the active pipeline and increment `_pending`, as shown in @lst:execute. Once `_pending` reaches `sync_threshold`, `_sync()` flushes the pipeline to bound client and server buffer memory. Methods that immediately consume query results, such as `fetchonetuple()` and `fetchmanytuples()`, always synchronize before reading. In contrast, `fetchalltuples()` and `resultnames()`, which pygrametl also calls after writes to inspect cursor metadata, synchronize only when `_expects_rows` is true. The helper `_returns_rows()` determines this by assuming a statement returns rows unless it lacks a `RETURNING` clause and starts with a data-modifying or session keyword. Because any unfamiliar query or diagnostic statement defaults to true, a statement misclassified by `_returns_rows()` only triggers an extra `_sync()` rather than affecting correctness.
+We implemented `PipelinedConnectionWrapper` as a `ConnectionWrapper` subclass for PostgreSQL using psycopg 3 @psycopg3. It enters a pipeline context on initialization and registers itself as the default target connection so existing `pygrametl` table abstractions use it without code changes, as shown in @lst:pipeline-diff. Rather than waiting for server replies, `execute()` and `executemany()` queue statements and flush once pending writes reach `sync_threshold`, as shown in @lst:execute. Methods that read query results, such as `fetchonetuple()` and `fetchmanytuples()`, always synchronize first. Because `pygrametl` also calls `fetchalltuples()` and `resultnames()` after writes to inspect cursor metadata, those methods synchronize only when `_returns_rows()` indicates rows may be returned. The heuristic excludes only write commands without `RETURNING`; unfamiliar statements default to true, so any misclassification merely triggers an extra synchronization rather than affecting correctness.
 
 #figure(
-  block(
-    width: 100%,
-    inset: 5pt,
-    align(left)[
-      #set text(size: 8.5pt)
-      #show regex("\b(RETURNING|INSERT|UPDATE|DELETE|MERGE|SET)\b"): set text(fill: rgb("#298e0d"))
-      #line-num-start.update(1373)
+  [
+    ```diff-py
+    @@ -78,1 +60,1 @@
+    -    connection = ConnectionWrapper(pgconn)
+    +    connection = PipelinedConnectionWrapper(pgconn)
+    ```
+  ],
+  kind: "listing",
+  supplement: [Listing],
+  caption: [Use of `PipelinedConnectionWrapper`. Excerpt from
+    #link("https://github.com/P9-Pygrametl/Workflow/blob/main/pipelined/pipelined_sequential.py#L60")[[pipelined_sequential.py]].],
+) <lst:pipeline-diff>
 
+#figure(
+  [
+    #set block(spacing: 2em)
+    #show regex("\b(RETURNING|INSERT|UPDATE|DELETE|MERGE|SET)\b"): set text(fill: rgb("#298e0d"))
+
+    #[
+      #show: codly.set_(offset: 1372)
       ```python
       @staticmethod
       def _returns_rows(stmt):
@@ -28,8 +39,10 @@ We implemented `PipelinedConnectionWrapper` as a subclass of `ConnectionWrapper`
           ("INSERT", "UPDATE", "DELETE", "MERGE", "SET")
         )
       ```
+    ]
 
-      #line-num-start.update(1393)
+    #[
+      #show: codly.set_(offset: 1392)
       ```python
       def execute(self, stmt, arguments=None, namemapping=None, translate=True):
         self._ensure_pipeline()
@@ -39,38 +52,27 @@ We implemented `PipelinedConnectionWrapper` as a subclass of `ConnectionWrapper`
         if self._pending >= self._sync_threshold:
           self._sync()
       ```
-
-      #line-num-start.update(1413)
-      ```python
-      def fetchonetuple(self):
-        self._sync()
-        return super().fetchonetuple()
-      ```
-    ],
-  ),
+    ]
+  ],
   kind: "listing",
   supplement: [Listing],
-  caption: [Statement queueing, row-return heuristic, and result synchronization. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1373-L1417")[PipelinedConnectionWrapper].],
+  caption: [Statement queueing and row-return heuristic. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1373-L1415")[`PipelinedConnectionWrapper`].],
 ) <lst:execute>
 
-The pipelined wrapper must also coordinate with bulk loading. PostgreSQL's `COPY` command switches the connection into a dedicated streaming subprotocol and cannot run inside an active pipeline @PostgreSQLPipelineDocs. Bulk loaders obtain a raw cursor through `cursor()` to call `copy()`, so the wrapper overrides this method, as shown in @lst:cursor: `suspend_pipeline()` flushes pending writes and exits the pipeline context before the cursor is returned. This hooks into the existing bulk-loading path without modifying the loaders. Pipeline mode is re-entered lazily by `_ensure_pipeline()` on the next `execute()` or `executemany()`, so the cost is one synchronization per bulk load. `commit()` also synchronizes before delegating to `ConnectionWrapper.commit()`, so that all queued statements have executed, and any errors have surfaced, before the transaction is committed. In parallel workflows, `shareconnectionwrapper` runs the wrapper in a single dedicated worker, so wrapping `PipelinedConnectionWrapper` with it lets decoupled dimension and fact workers submit their statements into one shared pipeline.
+PostgreSQL's `COPY` command uses a dedicated streaming subprotocol that cannot run inside an active pipeline @PostgreSQLPipelineDocs. Bulk loaders stream rows with `copy()`. `PipelinedConnectionWrapper` overrides `cursor()` to call `suspend_pipeline()`, as shown in @lst:cursor, flushing pending writes and exiting pipeline mode before returning the cursor. Subsequent statements re-enter pipeline mode lazily via `_ensure_pipeline()`, limiting bulk-load overhead to one synchronization without modifying existing bulk loaders. Similarly, `commit()` synchronizes before delegating to `ConnectionWrapper.commit()` so queued errors surface before transaction commit. In parallel workflows, wrapping `PipelinedConnectionWrapper` with `shareconnectionwrapper` runs a single shared pipeline in a dedicated worker, letting decoupled dimension and fact workers submit statements concurrently.
 
 #figure(
-  block(
-    width: 100%,
-    inset: 5pt,
-    align(left)[
-      #set text(size: 8.5pt)
-      #line-num-start.update(1387)
-
+  [
+    #[
+      #show: codly.set_(offset: 1386)
       ```python
       def cursor(self):
-        self.suspend_pipeline() # flush, pipeline mode
-        return super().cursor() # COPY allowed now
+        self.suspend_pipeline()
+        return super().cursor()
       ```
-    ],
-  ),
+    ]
+  ],
   kind: "listing",
   supplement: [Listing],
-  caption: [Leaving pipeline mode in `cursor()` so that COPY can run. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1385-L1389")[PipelinedConnectionWrapper].],
+  caption: [Leaving pipeline mode in `cursor()` so that `COPY` can run. Excerpt from #link("https://github.com/P9-Pygrametl/pygrametl/blob/main/pygrametl/__init__.py#L1385-L1389")[`PipelinedConnectionWrapper`].],
 ) <lst:cursor>
