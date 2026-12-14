@@ -46,9 +46,6 @@ However, `fork` is unavailable on Windows, so importing the module fails. On mac
 
 Jython is based on Python 2.7, whereas current `pygrametl` development targets Python 3, but still maintains Python 2 compatibility for Jython support. Jython therefore cannot use modern Python 3 features.
 
-=== Rethinking Parallelism in pygrametl
-CPython now supports new concurrency features, including free-threading, which runs Python bytecode in parallel without the serialization overhead or duplicated caches of multiprocessing. The limitations of Jython, along with the overheads and platform dependencies of `multiprocessing`, motivate the investigation of alternative approaches to concurrency in `pygrametl`.
-
 == Star Schema
 
 #include "../figures/StarSchema.typ"
