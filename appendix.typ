@@ -18,8 +18,6 @@
 = Results <app:results-summary>
 #figure(
   full-summary-table(),
-  placement: top,
-  scope: "parent",
   caption: [Summary of all implementations at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
 ) <tab:summary>
 
@@ -31,12 +29,12 @@
   async-chart-groups,
   [Mean execution time (left) and mean total CPU time (right) by workload for synchronous and asynchronous database access.],
   legend-columns: 3,
+  placement: none,
+  scope: "column",
 ) <fig:async-results>
 
 #figure(
   async-comparison-table(),
-  placement: top,
-  scope: "parent",
   caption: [Synchronous and asynchronous database-access benchmarks at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
 ) <tab:async>
 
@@ -142,8 +140,6 @@
 
 #figure(
   scaling-table(),
-  placement: top,
-  scope: "parent",
   caption: [
     Wall time at 100-webpage workload by available @P-core:pla (mean ± sample standard deviation over 10 runs). Speedup is relative to the same benchmark on one @P-core.
   ],
