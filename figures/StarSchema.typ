@@ -109,5 +109,5 @@
     edge(<facts>, <pagedim>, "->"),
   ),
   kind: image,
-  caption: [Star schema for `testresults` and its dimension tables (`datedim`, `testdim`, and `pagedim`).],
+  caption: [Star schema for `testresults` and its dimension tables.],
 ) <fig-star-schema>

@@ -18,8 +18,6 @@
 = Results <app:results-summary>
 #figure(
   full-summary-table(),
-  placement: top,
-  scope: "parent",
   caption: [Summary of all implementations at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
 ) <tab:summary>
 
@@ -31,12 +29,12 @@
   async-chart-groups,
   [Mean execution time (left) and mean total CPU time (right) by workload for synchronous and asynchronous database access.],
   legend-columns: 3,
+  placement: none,
+  scope: "column",
 ) <fig:async-results>
 
 #figure(
   async-comparison-table(),
-  placement: top,
-  scope: "parent",
   caption: [Synchronous and asynchronous database-access benchmarks at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
 ) <tab:async>
 
@@ -137,19 +135,8 @@
   )
 }
 
-== CPU-Core Scaling
-To measure how the benchmarks use additional CPU cores, we pin the entire @ETL process tree to physical @P-core:pla with `taskset` and PostgreSQL pinned to @E-core:pla. The database therefore does not compete with the @ETL workers for @P-core:pla. @tab:scaling gives speedup at a workload of 100 for 1, 2, 4, and 8 @P-core:pla, relative to each benchmark's own one-core measurement, together with absolute means and standard deviations. A one-core run is the same benchmark restricted to one @P-core, and each benchmark uses its tuned configuration.
-
-The parallel pipeline benchmarks gain most of their speed by four cores. Pipeline multiprocessing reaches 3.08x at four cores and 3.17x at eight, while free-threading reaches 2.77x and 3.24x. The last four cores add little, and neither benchmark fills all eight P-cores.
-
-The multiprocessing benchmarks peak at four cores. Multiprocessing reaches 1.96x at four cores but falls to 1.31x at eight, while the async benchmark peaks at 2.08x and falls to 1.83x. At eight cores, the workers use less than two cores of CPU, so they are waiting rather than saturating the @P-core:pla. The 3.15t benchmarks keep improving through eight cores.
-
-Jython sequential sees almost all of its speedup at two cores 1.91x, with very little additional gain up to eight cores 2.00x. Its CPU utilization rises above one core and its memory footprint grows to several gigabytes, so the process is not limited to one core. This is likely because the @JVM, garbage collector, and @JDBC connection wrapper use background threads, and the benchmark pins the process tree rather than a single thread. We did not isolate their contribution. Jython multiprocessing reaches 3.53x at eight cores, the largest relative gain, but uses roughly 9 to 38x the memory of every CPython benchmark.
-
 #figure(
   scaling-table(),
-  placement: top,
-  scope: "parent",
   caption: [
     Wall time at 100-webpage workload by available @P-core:pla (mean ± sample standard deviation over 10 runs). Speedup is relative to the same benchmark on one @P-core.
   ],

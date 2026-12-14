@@ -157,7 +157,13 @@
 }
 
 // Reusable two-panel figure. Each subsection supplies only the groups it discusses.
-#let workload-figure(selected-groups, caption, legend-columns: 3) = figure(
+#let workload-figure(
+  selected-groups,
+  caption,
+  legend-columns: 3,
+  placement: top,
+  scope: "parent",
+) = figure(
   layout(size => {
     let w = (size.width - chart-gutter) / 2 - axis-margin
     stack(
@@ -175,7 +181,7 @@
       legend-diagram(size.width, selected-groups, columns: legend-columns),
     )
   }),
-  placement: top,
-  scope: "parent",
+  placement: placement,
+  scope: scope,
   caption: caption,
 )

@@ -225,8 +225,6 @@
     latency-chart(),
     latency-legend(),
   )),
-  placement: top,
-  scope: "parent",
   caption: [
     Wall time at the 5-page workload when 5 ms RTT is added to the source or the warehouse, compared with the proxied 0 ms baseline. Means over up to 100 valid runs for the pipeline and bulk modes and up to 5 valid runs for the remaining benchmarks; note the logarithmic scale.
   ],
@@ -234,8 +232,6 @@
 
 #figure(
   latency-table(),
-  placement: top,
-  scope: "parent",
   caption: [
     Wall time at the 5-page workload by network condition (mean ± sample standard deviation). The 0 ms condition is the proxied baseline. Pipeline and bulk modes are measured over up to 100 valid runs and the remaining benchmarks over up to 5 valid runs.
   ],
