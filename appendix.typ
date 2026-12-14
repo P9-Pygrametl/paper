@@ -16,10 +16,6 @@
 #tuning-selected-figure()
 
 = Results <app:results-summary>
-#figure(
-  full-summary-table(),
-  caption: [Summary of all implementations at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
-) <tab:summary>
 
 == Latency Results
 #include "chapters/result_latency.typ"
@@ -62,7 +58,10 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
+      row.implementation == group.at(0)
+        and row.runtime == group.at(1)
+        and int(row.cores) == cores
+        and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
