@@ -1,7 +1,3 @@
-#show list: set par(justify: false)
-#show list: set text(hyphenate: false)
-#show "SlowlyChangingDimension": it => raw(it.text)
-
 = Background
 This section introduces @ETL workflows in general, presents `pygrametl`, outlines the challenges of parallelizing @ETL workloads in Python, and describes how `pygrametl` currently supports parallel execution via `multiprocessing` in CPython and `threading` in Jython.
 
@@ -48,17 +44,16 @@ However, `fork` is unavailable on Windows, so importing the module fails. On mac
 === Jython <jython>
 `pygrametl` also supports multithreading through Jython, which runs the same abstractions on the @JVM without a @GIL. A compatibility layer, `jythonmultiprocessing`, implements `Process`, `Queue`, and `JoinableQueue` with threads and in-memory queues, so the same code runs unchanged. `JDBCConnectionWrapper` adapts @JDBC drivers to the `ConnectionWrapper` interface, disables auto-commit, caches prepared statements, and translates pyformat parameters to @JDBC placeholders.
 
-Although threads share memory, stages still require synchronization and an ordered exchange of rows, which calls for a queue-like structure regardless of the backend.
-
 Jython is based on Python 2.7, whereas current `pygrametl` development targets Python 3, but still maintains Python 2 compatibility for Jython support. Jython therefore cannot use modern Python 3 features.
 
-== Rethinking Parallelism in pygrametl
-We base our @ETL workflows in this paper on the star schema shown in @fig-star-schema and its accompanying synthetic data generator @Thomsen2011Exaprogs, following prior pygrametl studies @Pygrametl2011 @Liu2011ETLMR.
+=== Rethinking Parallelism in pygrametl
+CPython now supports new concurrency features, including free-threading, which runs Python bytecode in parallel without the serialization overhead or duplicated caches of multiprocessing. The limitations of Jython, along with the overheads and platform dependencies of `multiprocessing`, motivate the investigation of alternative approaches to concurrency in `pygrametl`.
+
+== Star Schema
 
 #include "../figures/StarSchema.typ"
 
+For this paper, we base our @ETL workflows on the star schema shown in @fig-star-schema and its accompanying synthetic data generator @Thomsen2011Exaprogs, following prior pygrametl studies @Pygrametl2011 @Liu2011ETLMR.
+
 The schema models a web-testing data warehouse whose fact table, `testresults`, records the number of errors observed per test, webpage, and date. The @ETL workflows extracts raw test logs, resolves surrogate keys across the three dimensions, including Type 2 slowly changing dimension versioning on `pagedim`, and loads the resulting fact rows.
 
-When parallelized with multiprocessing, dimension objects and the fact table can run in separate workers, but row dictionaries and surrogate keys exchanged between them must be serialized over queues. Workers inherit tables and caches through `fork`, but processes do not share mutable memory. 
-
-CPython now supports new concurrency features, including free-threading, which runs Python bytecode in parallel without the serialization overhead or duplicated caches of multiprocessing. The limitations of Jython, along with the overheads and platform dependencies of `multiprocessing`, motivate the investigation of alternative approaches to concurrency in `pygrametl`.

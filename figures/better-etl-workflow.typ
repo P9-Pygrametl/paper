@@ -77,32 +77,32 @@
           database(62pt, 75pt, 106pt, 22pt, 24.5pt)
           // Ellipsis for the omitted data sources between 1 and N
           for dy in (-34pt, 0pt, 34pt) {
-            at(114pt - 9pt, 340pt + dy - 9pt, circle(radius: 6pt, fill: red))
+            at(115pt - 6pt, 340pt + dy - 6pt, circle(radius: 6pt, fill: red))
           }
-          database(58pt, 502pt, 114pt, 24pt, 26.75pt)
-          database(854pt, 273pt, 114pt, 23pt, 26.75pt)
+          database(62pt, 507pt, 106pt, 22pt, 24.5pt)
+          database(857pt, 291pt, 106pt, 22pt, 24.5pt)
 
           // Transformation shape
           transform-shape(495pt, 340pt)
 
           // Arrows
-          arrow((203pt, 145pt), (357pt, 261pt))
-          arrow((202pt, 340pt), (361pt, 340pt))
-          arrow((203pt, 535pt), (359pt, 422pt))
-          arrow((637pt, 340pt), (797pt, 340pt))
+          arrow((203pt, 145pt), (362.77pt, 247.77pt))
+          arrow((203pt, 340pt), (398pt, 340pt))
+          arrow((203pt, 535pt), (362.77pt, 432.23pt))
+          arrow((637pt, 340pt), (827pt, 340pt))
 
           // Labels
           label-at(115pt, 219pt)[Data Source 1]
-          label-at(115pt, 658pt)[Data Source N]
-          label-at(280pt, 295pt)[Extract]
-          label-at(490pt, 450pt)[Transform]
-          label-at(717pt, 295pt)[Load]
-          label-at(910pt, 429pt)[Data Warehouse]
+          label-at(115pt, 651pt)[Data Source N]
+          label-at(300pt, 295pt)[Extract]
+          label-at(498pt, 440pt)[Transform]
+          label-at(732pt, 295pt)[Load]
+          label-at(910pt, 435pt)[Data Warehouse]
         }),
       ))
     })
   }),
   kind: image,
-  caption: [An @ETL workflow extracts rows from data sources, transforms them, and loads them into a data warehouse.],
+  caption: [An @ETL workflow extracts data from data sources, transforms it, and loads it into a data warehouse.],
 ) <fig-etl-workflow>
 
