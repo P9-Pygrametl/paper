@@ -53,4 +53,12 @@ Although threads share memory, stages still require synchronization and an order
 Jython is based on Python 2.7, whereas current `pygrametl` development targets Python 3, but still maintains Python 2 compatibility for Jython support. Jython therefore cannot use modern Python 3 features.
 
 == Rethinking Parallelism in pygrametl
-The current `multiprocessing` design works around the @GIL at the cost of serialization overhead, duplicated caches, and a dependency on `fork`. CPython now supports free-threading and subinterpreters, both of which run Python bytecode in parallel without these costs. Jython can still be used for shared-memory parallelism, as its threads run without a @GIL, but it comes with significant trade-offs. It remains on Python 2.7 and therefore lacks modern Python 3 features and libraries. The limitations of Jython, along with the overheads and platform dependencies of `multiprocessing`, motivate investigating alternative approaches to parallelism in `pygrametl`.
+We base our @ETL workflows in this paper on the star schema shown in @fig-star-schema and its accompanying synthetic data generator @Thomsen2011Exaprogs, following prior pygrametl studies @Pygrametl2011 @Liu2011ETLMR.
+
+#include "../figures/StarSchema.typ"
+
+The schema models a web-testing data warehouse whose fact table, `testresults`, records the number of errors observed per test, webpage, and date. The @ETL workflows extracts raw test logs, resolves surrogate keys across the three dimensions, including Type 2 slowly changing dimension versioning on `pagedim`, and loads the resulting fact rows.
+
+When parallelized with multiprocessing, dimension objects and the fact table can run in separate workers, but row dictionaries and surrogate keys exchanged between them must be serialized over queues. Workers inherit tables and caches through `fork`, but processes do not share mutable memory. 
+
+CPython now supports free-threading, which runs Python bytecode in parallel without the serialization overhead or duplicated caches of multiprocessing, and subinterpreters, which run Python code in isolated interpreters but still require explicit data transfer between them. The limitations of Jython, along with the overheads and platform dependencies of `multiprocessing`, motivate the investigation of alternative approaches to parallelism in `pygrametl`.
