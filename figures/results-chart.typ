@@ -80,9 +80,9 @@
 ))
 
 #let pipeline-chart-groups = groups-named((
-  "pipeline sequential",
-  "pipeline multiprocessing",
-  "pipeline free-threading",
+  "sequential pipeline",
+  "multiprocessing pipeline",
+  "free-threading pipeline",
 ))
 
 #let bulk-chart-groups = groups-named((

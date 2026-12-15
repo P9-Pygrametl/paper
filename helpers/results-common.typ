@@ -14,9 +14,9 @@
   cpygrametl2_async_db: "multiprocessing async",
   jython1: "jython sequential",
   jython2: "jython multiprocessing",
-  "pipeline sequential": "pipeline sequential",
-  "pipeline multiprocessing": "pipeline multiprocessing",
-  "pipeline free-threading": "pipeline free-threading",
+  "pipeline sequential": "sequential pipeline",
+  "pipeline multiprocessing": "multiprocessing pipeline",
+  "pipeline free-threading": "free-threading pipeline",
   seq_bulk: "sequential bulk",
   parallel_bulk: "multiprocessing bulk",
 )
