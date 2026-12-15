@@ -6,20 +6,20 @@ In `pygrametl`, `SQLSource` performs data extraction synchronously, meaning that
 
 To investigate the potential benefits of asynchronous programming in `pygrametl`, we implemented three new data sources: `AsyncCSVSource`, `AsyncSQLSource`, and `AsyncMergeJoiningSource`. `AsyncCSVSource` extends the functionality of the existing `CSVSource` by providing asynchronous reading of CSV files, while `AsyncSQLSource` extends the existing `SQLSource` by introducing asynchronous database connections and batch prefetching.
 
-As illustrated in @fig-asyncsqlsource, a producer task retrieves batches of rows from the database and places them into a bounded `asyncio` queue, enabling asynchronous data exchange between the producer and consumer. While awaiting the database response, the producer yields control to the event loop. When the queue is empty or full, the consumer or producer, respectively, suspends its execution while waiting for data or available space, allowing other tasks to execute @Python315AsyncioQueueDocs. The `prefetch` parameter controls the queue capacity, limiting the number of batches and their associated memory consumption.
-
 #include "../figures/asyncsqlsource.typ"
 
-@lst-async-usage shows how the producer is scheduled using `asyncio.create_task()` and how individual rows are yielded by the asynchronous iterator.
+As illustrated in @fig-asyncsqlsource, a producer task retrieves batches of rows from the database and places them into a bounded `asyncio` queue, enabling asynchronous data exchange between the producer and consumer. While awaiting the database response, the producer yields control to the event loop. When the queue is empty or full, the consumer or producer, respectively, suspends its execution while waiting for data or available space, allowing other tasks to execute @Python315AsyncioQueueDocs. The `prefetch` parameter controls the queue capacity, limiting the number of batches and their associated memory consumption.
 
 #include "../figures/async-usage.typ"
 
-As shown in @lst-merge-implementation, `MergeJoiningSource` in `pygrametl` performs an equijoin between two data sources sorted by their respective join keys. By exploiting the sorted order, rows can be matched without loading the complete datasets into memory. However, the introduction of asynchronous data sources requires adaptations to components that rely on synchronous iteration. We therefore implemented `AsyncMergeJoiningSource` to support the merging of asynchronous data sources.
+@lst-async-usage shows how the producer is scheduled using `asyncio.create_task()` and how individual rows are yielded by the asynchronous iterator.
 
 #include "../figures/merge-implementation.typ"
 
-As illustrated in @lst-async-merge-implementation, the underlying merge-join approach is retained. The main difference is how rows are retrieved from the data sources. Instead of using `next()`, the asynchronous implementation uses `anext()`. Awaiting this operation allows execution to be suspended when additional rows are required, enabling other asynchronous tasks to execute. The asynchronous implementation also explicitly checks whether a source has been exhausted. When join keys repeat, matching rows from the second source are buffered to produce all corresponding combinations.
+As shown in @lst-merge-implementation, `MergeJoiningSource` in `pygrametl` performs an equijoin between two data sources sorted by their respective join keys. By exploiting the sorted order, rows can be matched without loading the complete datasets into memory. However, the introduction of asynchronous data sources requires adaptations to components that rely on synchronous iteration. We therefore implemented `AsyncMergeJoiningSource` to support the merging of asynchronous data sources.
 
 #include "../figures/async-merge-implementation.typ"
+
+As illustrated in @lst-async-merge-implementation, the underlying merge-join approach is retained. The main difference is how rows are retrieved from the data sources. Instead of using `next()`, the asynchronous implementation uses `anext()`. Awaiting this operation allows execution to be suspended when additional rows are required, enabling other asynchronous tasks to execute. The asynchronous implementation also explicitly checks whether a source has been exhausted. When join keys repeat, matching rows from the second source are buffered to produce all corresponding combinations.
 
 Two asynchronous data sources sorted by their respective join keys can then be combined using `AsyncMergeJoiningSource(src1, "id", src2, "id")`. Unlike the synchronous implementation, the resulting data source must be consumed using `async for` within an asynchronous context, requiring adaptations to the user's @ETL workflow.
