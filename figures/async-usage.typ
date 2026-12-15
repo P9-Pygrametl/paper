@@ -1,59 +1,62 @@
-#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
-#show: numbered-listings
+#import "@preview/codly:2.0.0" as codly
 
 #figure(
-  block(
-    width: 100%,
-    inset: 5pt,
-    align(left)[
-      #set text(size: 7.5pt)
-      #line-num-start.update(241)
-
+  [
+    #set block(spacing: 0em)
+    #[
+      #show: codly.set_(offset: 240, unnumbered: (2,))
       ```python
       async def __aiter__(self):
+        ...
+      ```
+    ]
+
+
+    #[
+      #show: codly.set_(offset: 248, unnumbered: (2,))
+      ```python
+        try:
           ...
       ```
+    ]
 
-      #line-num-start.update(249)
+    #[
+      #show: codly.set_(offset: 285, unnumbered: (22,))
       ```python
-          try:
-              ...
-      ```
+          queue = asyncio.Queue(maxsize=self.prefetch)
 
-      #line-num-start.update(286)
-      ```python
-              queue = asyncio.Queue(maxsize=self.prefetch)
-
-              async def producer():
-                  try:
-                      while True:
-                          data = await cursor.fetchmany(self.fetchsize)
-
-                          if not data:
-                              break
-
-                          await queue.put(("data", data))
-
-                  except Exception as error:
-                      await queue.put(("error", error))
-                  else:
-                      await queue.put(("done", None))
-
-              producer_task = asyncio.create_task(producer())
-
+          async def producer():
+            try:
               while True:
-                  message, value = await queue.get()
-                  ...
-      ```
+                data = await cursor.fetchmany(self.fetchsize)
 
-      #line-num-start.update(314)
-      ```python
-                  for row in convert_batch(value):
-                      yield row
-          ...
+                if not data:
+                  break
+
+                await queue.put(("data", data))
+
+            except Exception as error:
+              await queue.put(("error", error))
+            else:
+              await queue.put(("done", None))
+
+          producer_task = asyncio.create_task(producer())
+
+          while True:
+            message, value = await queue.get()
+            ...
       ```
-    ],
-  ),
+    ]
+
+    #[
+      #show: codly.set_(offset: 313, unnumbered: (3,))
+      ```python
+            for row in convert_batch(value):
+              yield row
+        ...
+      ```
+    ]
+  ],
   kind: "listing",
   supplement: [Listing],
   caption: [

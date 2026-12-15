@@ -20,8 +20,7 @@ Data warehouse loading issues many small `INSERT` and `UPDATE` statements withou
   ],
   kind: "listing",
   supplement: [Listing],
-  caption: [Use of `PipelinedConnectionWrapper`. Excerpt from
-    #link("https://github.com/P9-Pygrametl/Workflow/blob/main/pipelined/pipelined_sequential.py#L60")[[pipelined_sequential.py]].],
+  caption: [Use of `PipelinedConnectionWrapper`. Excerpt from #link("https://github.com/P9-Pygrametl/Workflow/blob/main/pipelined/pipelined_sequential.py#L60")[[pipelined_sequential.py]].],
 ) <lst:pipeline-diff>
 
 We implemented `PipelinedConnectionWrapper` as a `ConnectionWrapper` subclass for PostgreSQL using psycopg 3 @psycopg3. It enters a pipeline context on initialization and registers itself as the default target connection so existing `pygrametl` table abstractions use it without code changes, as shown in @lst:pipeline-diff.

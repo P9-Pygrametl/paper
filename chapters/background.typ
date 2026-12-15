@@ -8,14 +8,14 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 
 As shown in @fig-etl-workflow, an @ETL workflow consists of three stages:
 
-*Extract:* Data is read from data sources and handed to the next stage. Extraction is mostly I/O-bound, as the time is spent waiting for the source to return data rather than computing.
+*Extract:* Data is read from data sources and handed to the next stage and is mostly I/O-bound.
 
 *Transform:* The extracted data is cleaned, validated, and reshaped to conform to a common schema. Data transformation may involve several operations: filtering or joining data, resolving inconsistencies and duplicates, and deriving attributes such as surrogate keys or aggregates. Transformation is mostly CPU-bound, but becomes I/O-bound when looking up values in a dimension table.
 
 *Load:* The transformed data is written to the data warehouse as facts. Facts are stored in a fact table that holds a measure and references to the dimension tables. Loading is mostly I/O-bound, since facts are written to the database through individual inserts or grouped bulk loads, although maintaining caches and allocating surrogate keys adds CPU work.
 
 == pygrametl
-`pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. It expresses @ETL workflows directly in Python, giving developers programmatic control and access to Python's ecosystem. Rows are represented uniformly as Python `dict` objects mapping attribute names to values. The abstractions are grouped by the three stages of an @ETL workflow described below:
+`pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. It expresses @ETL workflows directly in Python, representing rows as plain `dict` objects, so developers get full programmatic control and access to Python's ecosystem. The main abstractions `pygrametl` provides for building these workflows are described below.
 
 *Extract:*
 `SQLSource` reads rows from a database through a PEP 249 database connection @PEP249, and `CSVSource` reads them from a delimited file. `ConnectionWrapper` wraps a PEP 249 connection behind a uniform @RDBMS interface, translating `pyformat` SQL parameters into the target driver's native style and caching translated statements.
@@ -32,23 +32,18 @@ To exploit the @ETL workflow structure on multi-core CPUs, workflows require bot
 
 In `pygrametl`, the developer decides which stages run in separate workers, while dependencies between stages determine which stages can run concurrently. Python's standard implementation is CPython with the @GIL enabled, so that only one thread executes Python bytecode at a time. Blocking OS I/O and some native Python extensions release the @GIL, but CPU-bound Python work remains serialized within a process. `pygrametl.parallel` provides the following abstractions to coordinate a parallel @ETL workflow @Pygrametl2011:
 
-- *Shared Database Connectivity:* `shareconnectionwrapper` spawns a `ConnectionWrapper` in a dedicated worker, so workers share one transactionally safe connection.
-- *Parallel Data Extraction:*
-
-  `ProcessSource` iterates a source, including any transformations composed into it, in a separate worker over a bounded queue.
-- *Decoupled Dimensions:* `DecoupledDimension` runs all operations on a `Dimension` in a dedicated worker, sends calls to that worker in batches rather than one at a time, and returns a `FutureResult` placeholder to allow for the main thread to proceed without waiting for results. Surrogate keys can come from a shared `getsharedsequencefactory`, which hands out blocks of unique keys.
-- *Decoupled Fact Tables:* `DecoupledFactTable` works the same way as `DecoupledDimension`, running all operations on a `FactTable` in a dedicated worker and sending calls to it in batches. Before executing a call, it replaces `FutureResult` placeholders with the keys returned by the decoupled dimensions it consumes.
-- *Partitioned Dimensions:* `DimensionPartitioner` distributes the rows of a dimension across several parts, each represented by a `Dimension` object. When the parts are `DecoupledDimension` objects, each part runs in its own worker, allowing different parts of the same dimension to be served in parallel.
+/ Shared Database Connectivity: \ `shareconnectionwrapper` spawns a `ConnectionWrapper` in a dedicated worker, so workers share one transactionally safe connection.
+/ Parallel Data Extraction: \ `ProcessSource` iterates a source, including any transformations composed into it, in a separate worker over a bounded queue.
+/ Decoupled Dimensions: \ `DecoupledDimension` runs all operations on a `Dimension` in a dedicated worker, sends calls to that worker in batches rather than one at a time, and returns a `FutureResult` placeholder to allow for the main thread to proceed without waiting for results. Surrogate keys can come from a shared `getsharedsequencefactory`, which hands out blocks of unique keys.
+/ Decoupled Fact Tables: \ `DecoupledFactTable` works the same way as `DecoupledDimension`, running all operations on a `FactTable` in a dedicated worker and sending calls to it in batches. Before executing a call, it replaces `FutureResult` placeholders with the keys returned by the decoupled dimensions it consumes.
+/ Partitioned Dimensions: \ `DimensionPartitioner` distributes the rows of a dimension across several parts, each represented by a `Dimension` object. When the parts are `DecoupledDimension` objects, each part runs in its own worker, allowing different parts of the same dimension to be served in parallel.
 
 === Multiprocessing <multiprocessing>
-`pygrametl.parallel` implements the aforementioned abstractions with `multiprocessing`, using processes to bypass the @GIL while keeping sequential @ETL logic largely unchanged @Pygrametl2011. The parallel module relies on `fork`, which means processes inherit the caller's table objects and caches. A new process is a copy of the caller, including its address space and open file descriptors, with memory pages shared copy-on-write until either process writes to them. Because processes do not by default share mutable memory, row dictionaries and surrogate keys must be serialized and sent to the worker process over queues. `fork` also avoids re-importing modules in the new process. `pygrametl.parallel` does not check the platform and sets `fork` as the `multiprocessing` start method when it is imported.
+`pygrametl.parallel` implements the abstractions above with `multiprocessing`, using processes to bypass the @GIL while keeping sequential @ETL logic largely unchanged @Pygrametl2011. The parallel module relies on `fork` , which means processes inherit the caller's table objects and caches. A new process is a copy of the caller, including its address space and open file descriptors, with memory pages shared copy-on-write until either process writes to them. Because processes do not by default share mutable memory, row dictionaries and surrogate keys must be serialized and sent to the worker process over queues. `fork` also avoids re-importing modules in the new process.  `pygrametl.parallel` does not check the platform and sets `fork` as the `multiprocessing` start method when it is imported.
 
 However, `fork` is unavailable on Windows, so importing the module fails. On macOS, `fork` is considered unsafe because system libraries can start threads, potentially causing subprocesses to crash @PythonMultiprocessingDocs, meaning developers use it at their own risk.
 
-=== Jython <jython>
-`pygrametl` also supports multithreading through Jython, which runs the same abstractions on the @JVM without a @GIL. A compatibility layer, `jythonmultiprocessing`, implements `Process`, `Queue`, and `JoinableQueue` with threads and in-memory queues, so the same code runs unchanged. `JDBCConnectionWrapper` adapts @JDBC drivers to the `ConnectionWrapper` interface, disables auto-commit, caches prepared statements, and translates pyformat parameters to @JDBC placeholders.
-
-Jython is based on Python 2.7, whereas current `pygrametl` development targets Python 3, but still maintains Python 2 compatibility for Jython support.
+`pygrametl` also supports multithreading through Jython, which runs the same abstractions on the @JVM without a @GIL. A compatibility layer, `jythonmultiprocessing`, implements `Process`, `Queue`, and `JoinableQueue` with threads and in-memory queues, so the same code runs unchanged. Jython is based on Python 2.7, whereas current `pygrametl` development targets Python 3, but still maintains Python 2 compatibility for Jython support.
 
 == Star Schema
 
