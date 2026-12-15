@@ -17,6 +17,7 @@
 
 #set par(justify: true, leading: 0.62em)
 
+#show raw: set text(hyphenate: true)
 
 #counter(page).update(1)
 
