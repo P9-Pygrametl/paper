@@ -27,10 +27,9 @@ We define a _benchmark_ as a specific combination of an ETL approach, an executi
 ) <tab:metrics>
 To evaluate the approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time distinguishes speedups from parallel execution from reductions in computational work, while CPU utilization indicates how effectively the cores are used. Since a run may spawn multiple workers or a separate @JVM process, CPU time and memory are aggregated across the process tree: `RUSAGE_CHILDREN` provides cumulative descendant CPU time, and `psutil` samples the summed @PSS every 50 ms. CPU time and memory measurements include only the ETL process tree and exclude the resources consumed by the source and warehouse database servers.
 
+#include "../figures/eval_architecture.typ"
 
 We built _run\_all_, a small Python package that runs each benchmark in an isolated subprocess within the measurement boundary shown in @fig:eval-architecture. It generates source data once per workload, resets the warehouse by dropping and recreating its schema before each run, collects the metrics across the process tree, and stores the results in SQLite. Process isolation prevents interpreter state, memory fragmentation, and lingering workers from affecting subsequent runs.
-
-#include "../figures/eval_architecture.typ"
 
 After each run, the harness validates the resulting warehouse against the corresponding sequential benchmark, designated as the _oracle_, by comparing hashes of their contents. Matching hashes indicate that the execution approach produced the same warehouse data as the sequential implementation. This uncovered a concurrency bug in pygrametl's `SharedConnectionWrapperClient`: `commit()` could be enqueued before workers had flushed their remaining operations, causing trailing dimension inserts to be omitted and leaving orphaned fact rows. We fixed this by joining the workers before enqueuing the commit.
 

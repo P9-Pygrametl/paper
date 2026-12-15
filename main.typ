@@ -71,8 +71,7 @@
   #include "chapters/relatedworks.typ"
   #include "chapters/background.typ"
   = Approaches to Performance Optimization <Methods>
-  This section presents five approaches to improving the performance of `pygrametl`. We begin by studying the original sequential and parallel `pygrametl` implementations presented by Thomsen and Pedersen @Pygrametl2011, which we adapted to CPython from Jython, and modified to extract data from a source database rather than CSV files, to identify opportunities for performance improvements. We investigate subinterpreters, free-threading and asynchronous programming to determine how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the migration from psycopg 2 to psycopg 3. Finally, we present a bulk-loading slowly changing dimension, which maintains the dimension from in-memory state and writes buffered versions in bulk rather than performing individual database lookups and writes.
-
+  This section presents five approaches to improve the performance of `pygrametl`. We begin by studying the original sequential and parallel `pygrametl` implementations presented by Thomsen and Pedersen @Pygrametl2011. Which we adapted to CPython from Jython and modified to extract data from a source database rather than CSV files, and use them as a basis for identifying opportunities for performance improvements. We investigate subinterpreters, free-threading and asynchronous programming to determine how modern Python features could improve @ETL workflows. PostgreSQL pipeline mode was identified during the migration from psycopg 2 to psycopg 3. Finally, we present a bulk-loading @SCD, which maintains the dimension from in-memory state and writes buffered versions in bulk rather than performing individual database lookups and writes.
   #include "chapters/pygram_profiling.typ"
   #include "chapters/freethreading.typ"
   #include "chapters/subvsmp.typ"
