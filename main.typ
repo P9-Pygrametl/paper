@@ -5,6 +5,12 @@
 
 #import "lib.typ": project
 
+#import "@preview/codly:2.0.0" as codly
+#show raw.where(block: true): set text(size: 7.5pt)
+#show raw.where(block: true): codly.new
+#show: codly.lang-set_(display-name: false)
+#show codly.selector(): set text(size: 7.5pt)
+
 #set page(paper: "a4", margin: (x: 2cm, y: 2.5cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 11pt)
 
