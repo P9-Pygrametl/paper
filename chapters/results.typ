@@ -12,9 +12,9 @@
 
 We evaluate the performance of the approaches introduced in @Methods using execution time, CPU utilization, and memory consumption. We first establish the sequential CPython baseline, then examine parallel execution and asynchronous extraction. We also investigate subinterpreters, PostgreSQL pipeline mode, and bulk loading, as well as the effect of network latency on source and warehouse database access. Finally, we examine how the benchmarks scale across additional CPU cores.
 
-Across all implementations, both execution time and total CPU time scale roughly linearly from 25 to 100 webpages, indicating that per-page processing dominates fixed startup costs. We therefore focus our numerical comparisons on the 100-webpage workload, noting deviations from linear scaling only where they occur.
+Across all implementations, execution time and total CPU time scale roughly linearly from 25 to 100 webpages, showing that per-page processing dominates fixed startup costs. Unless noted otherwise, our numerical comparisons therefore focus on the 100-webpage workload.
 
-All benchmarks run on a processor with 8 @P-core:pla and 12 @E-core:pla. We pin the @ETL process tree to the @P-core:pla using taskset and the PostgreSQL containers to the @E-core:pla, so that scheduling differences between core types do not affect the measurements and the database does not compete with the @ETL workers.
+All benchmarks run on a processor with 8 @P-core:pla and 12 @E-core:pla. Using `taskset`, we pin the @ETL process tree to the @P-core:pla and the PostgreSQL containers to the @E-core:pla to prevent database contention and scheduling differences between core types.
 
 == Baseline
 
@@ -55,7 +55,7 @@ Pipeline mode and bulk loading both improve performance across the sequential, m
 
 These improvements coincide with increased CPU utilization. Pipeline mode raises it from 50% to 85% sequentially, from 168% to 321% with multiprocessing, and from 140% to 390% with free-threading, and bulk loading raises it to 75%, 317%, and 375%. This indicates that workers spend less time waiting for database responses. Because bulk loading does not depend on a vendor-specific protocol feature, it provides comparable performance without relying on PostgreSQL pipeline mode.
 
-Memory consumption changes in different directions. Sequential and free-threading use more memory than their baselines, whereas multiprocessing falls from 809 MB without pipelining or bulk loading to 169 MB with pipeline mode and 283 MB with bulk loading. Compared with pipeline mode, bulk loading is slightly faster and uses less CPU time despite its lower CPU utilization, but it uses more memory in all three cases, consistent with BulkSlowlyChangingDimension keeping the current version of every member in memory, as explained in @bulk.
+Memory consumption changes in different directions. Sequential and free-threading use more memory than their baselines, whereas multiprocessing falls from 809 MB without pipelining or bulk loading to 169 MB with pipeline mode and 283 MB with bulk loading. Compared with pipeline mode, bulk loading is slightly faster and uses less CPU time despite its lower CPU utilization, but it uses more memory in all three cases, consistent with `BulkSlowlyChangingDimension` keeping the current version of every member in memory, as explained in @bulk.
 
 == Asynchronous Extraction
 
