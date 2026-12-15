@@ -46,9 +46,9 @@ The existing `SlowlyChangingDimension` maintains a slowly changing dimension one
   caption: [Loading a slowly changing dimension with a custom bulk loader.],
 ) <lst:bulk-usage>
 
-The class follows the same bulk-loading model as `BulkFactTable` and `BulkDimension`: rows are written to a temporary file and passed to a `bulkloader` with the same interface, `bulksize`, separator, and null conventions. As with those tables, `endload()` flushes the final buffer, and `pygrametl.commit()` calls it for all registered tables.
+Listing @lst:bulk-usage shows how a custom loader is supplied to `BulkSlowlyChangingDimension`. The class follows the same bulk-loading model as `BulkFactTable` and `BulkDimension`: rows are written to a temporary file and passed to a `bulkloader` with the same interface, `bulksize`, separator, and null conventions. As with those tables, `endload()` flushes the final buffer, and `pygrametl.commit()` calls it for all registered tables.
 
-The `bulkloader` argument is optional. When it is omitted, `pygrametl` uses a DB-API `executemany` loader that writes the temporary file in batches of 1000 rows. A custom loader can instead use PostgreSQL's `COPY` command or multi-row `INSERT` statements. @lst:bulk-usage illustrates how a custom loader is supplied to `BulkSlowlyChangingDimension`. The `bulksize` argument controls how many rows are passed to the loader at a time.
+The `bulkloader` argument is optional. When it is omitted, `pygrametl` uses a DB-API `executemany` loader that writes the temporary file in batches of 1000 rows. A custom loader can instead use PostgreSQL's `COPY` command or multi-row `INSERT` statements. The `bulksize` argument controls how many rows are passed to the loader at a time.
 
 The class also supports Type 1 attributes through `type1atts`, using the same format as `SlowlyChangingDimension`.
 
