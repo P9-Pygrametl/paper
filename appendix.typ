@@ -16,7 +16,6 @@
 #tuning-selected-figure()
 
 = Results <app:results-summary>
-
 == Latency Results
 #include "chapters/result_latency.typ"
 
@@ -58,10 +57,7 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0)
-        and row.runtime == group.at(1)
-        and int(row.cores) == cores
-        and row.at(metric) != ""
+      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
