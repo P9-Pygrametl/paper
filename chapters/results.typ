@@ -93,7 +93,7 @@ To investigate how the benchmarks use additional CPU cores, we vary the number o
 
 Multiprocessing peaks at four cores, reaching 1.96x speedup before falling to 1.31x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.08x and 1.83x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
 
-Pipeline multiprocessing reaches 3.08x speedup at four cores and 3.17x at eight, while pipeline free-threading reaches 2.77x and 3.24x, respectively. Additional cores provide limited benefit.
+Pipeline multiprocessing reaches 3.08x speedup at four cores and 3.17x at eight, while free-threading pipeline reaches 2.77x and 3.24x, respectively. Additional cores provide limited benefit.
 
 At eight cores, multiprocessing bulk reaches 3.14x speedup and free-threading bulk 3.38x, close to the 3.17x and 3.24x of their pipelined counterparts.
 

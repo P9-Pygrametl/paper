@@ -129,9 +129,9 @@
 #let async-comparison-table() = summary-table(selected-groups: async-groups)
 
 #let pipeline-groups = (
-  "pipeline sequential",
-  "pipeline multiprocessing",
-  "pipeline free-threading",
+  "sequential pipeline",
+  "multiprocessing pipeline",
+  "free-threading pipeline",
 ).map(group-named)
 
 #let pipeline-comparison-table() = summary-table(selected-groups: pipeline-groups)
