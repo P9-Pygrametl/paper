@@ -21,14 +21,14 @@ As shown in @fig-etl-workflow, an @ETL workflow consists of three stages:
 `SQLSource` reads rows from a database through a PEP 249 database connection @PEP249, and `CSVSource` reads them from a delimited file. `ConnectionWrapper` wraps a PEP 249 connection behind a uniform @RDBMS interface, translating `pyformat` SQL parameters into the target driver's native style and caching translated statements.
 
 *Transform:*
-`Dimension` provides `lookup()`, `insert()`, and `ensure()` for a dimension table, where `ensure()` looks a member up by its natural key and inserts it if it does not exist. `CachedDimension` keeps lookups in memory to reduce database round trips, `SnowflakedDimension` spreads a dimension over several tables, and `SlowlyChangingDimension` automates Type 1 and Type 2 versioning. As missing members are inserted by `ensure()` and `scdensure()`, this stage also writes to the dimension tables.
+`Dimension` provides `lookup()`, `insert()`, and `ensure()` for a dimension table, where `ensure()` looks a member up by its natural key and inserts it if it does not exist. `CachedDimension` keeps lookups in memory to reduce database round trips, `SnowflakedDimension` spreads a dimension over several tables, and `SlowlyChangingDimension` automates Type 1 and Type 2 versioning. As missing members are inserted by `ensure()` and `scdensure()`. This stage also writes to dimension tables using `ensure()` and `scdensure()` to insert missing members and record version changes.
 
 *Load:*
 `FactTable` models the insertion of a fact into the data warehouse, inserting rows that reference the dimension keys and supporting lookup. `BulkFactTable` buffers rows in a temporary file and loads them in batches through a bulk loader, which is faster than inserting one row at a time because it reduces database round trips. `BulkDimension` applies the same approach to dimension tables and keeps members in an in-memory cache so lookups also avoid database operations.
 
 
 == Parallelism in pygrametl <parallelism>
-To exploit the @ETL workflow structure on multi-core CPUs, workflows require both task and data parallelism. Task parallelism lets independent stages run concurrently, while data parallelism distributes the rows of a single stage across _worker(s)_. A worker is a process, thread, or coroutine that executes tasks.
+To exploit the @ETL workflow structure on multi-core CPUs, workflows require both task and data parallelism. Task parallelism lets independent stages run concurrently, while data parallelism distributes the rows of a single stage across workers. A _worker_ is a process, thread, or coroutine that executes tasks.
 
 In `pygrametl`, the developer decides which stages run in separate workers, while dependencies between stages determine which stages can run concurrently. Python's standard implementation is CPython with the @GIL enabled, so that only one thread executes Python bytecode at a time. Blocking OS I/O and some native Python extensions release the @GIL, but CPU-bound Python work remains serialized within a process. `pygrametl.parallel` provides the following abstractions to coordinate a parallel @ETL workflow @Pygrametl2011:
 
@@ -48,5 +48,4 @@ In `pygrametl`, the developer decides which stages run in separate workers, whil
 
 For this paper, we base our @ETL workflows on the star schema shown in @fig-star-schema and its accompanying synthetic data generator @Thomsen2011Exaprogs, following prior pygrametl studies @Pygrametl2011 @Liu2011ETLMR.
 
-The schema models a web-testing data warehouse whose fact table, `testresults`, records the number of errors observed per test, webpage, and date. The @ETL workflows extracts raw test logs, resolves surrogate keys across the three dimensions, including Type 2 slowly changing dimension versioning on `pagedim`, and loads the resulting fact rows.
-
+Modeling a web-testing data warehouse, the @ETL workflow extracts raw test logs, resolves surrogate keys across the three dimensions, applies Type 2 versioning on `pagedim`, and loads the resulting rows into `testresults`.

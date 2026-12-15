@@ -69,13 +69,13 @@
     node-outset: 0.5pt,
     edge-stroke: 0.8pt + c-dim,
 
-    node((1, 0), name: <testdim>, table-card("testdim", (
+    node((1, 0.3), name: <testdim>, table-card("testdim", (
       ("pk", "testid"),
       ("", "testname"),
       ("", "testauthor"),
     ))),
 
-    node((0, 1), name: <datedim>, table-card("datedim", (
+    node((0, 1.08), name: <datedim>, table-card("datedim", (
       ("pk", "dateid"),
       ("", "date"),
       ("", "day"),
@@ -85,7 +85,7 @@
       ("", "weekyear"),
     ))),
 
-    node((1, 1), name: <facts>, table-card("testresults", fact: true, (
+    node((1, 1.36), name: <facts>, table-card("testresults", fact: true, (
       ("pk,fk", "testid"),
       ("pk,fk", "dateid"),
       ("pk,fk", "pageid"),
@@ -105,8 +105,8 @@
 
     // All arrows point from the fact table to the dimensions
     edge(<facts>, <testdim>, "->"),
-    edge(<facts>, <datedim>, "->"),
-    edge(<facts>, <pagedim>, "->"),
+    edge(<facts.west>, (<facts.west>, "-|", <datedim.east>), "->"),
+    edge(<facts.east>, (<facts.east>, "-|", <pagedim.west>), "->"),
   ),
   kind: image,
   caption: [Star schema for `testresults` and its dimension tables.],

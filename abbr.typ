@@ -2,6 +2,7 @@
 
 #abbr.make(
   ("ETL", "Extract-Transform-Load"),
+  ("ELT", "Extract-Load-Transform"),
   ("GIL", "Global Interpreter Lock"),
   ("JVM", "Java Virtual Machine"),
   ("JDBC", "Java Database Connectivity"),
