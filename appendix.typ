@@ -2,6 +2,8 @@
 #import "figures/tuning-sens.typ": tuning-selected-figure, tuning-sensitivity-figure
 #import "figures/results-summary.typ": async-comparison-table, full-summary-table, summary-table
 #import "figures/results-chart.typ": async-chart-groups, workload-figure
+#import "@preview/codly:2.0.0" as codly
+
 
 = Dictionary Transfer
 #figure(
@@ -57,7 +59,10 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
+      row.implementation == group.at(0)
+        and row.runtime == group.at(1)
+        and int(row.cores) == cores
+        and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
@@ -141,6 +146,7 @@
 == Tested Postgres config
 #figure(
   block(breakable: false, width: 100%, inset: 5pt, align(left)[
+    #show: codly.set_(number-enabled: false)
     ```conf
     # WARNING (may prevent startup)
     # wal_compression = lz4 requires PostgreSQL compiled

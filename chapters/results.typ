@@ -45,14 +45,15 @@ The Jython benchmark achieves a speedup of 1.09x sequentially and 1.38x in paral
 
 == Pipeline Mode & Bulk Loading
 
+Pipeline mode and bulk loading both improve performance across the sequential, multiprocessing, and free-threading benchmarks, as shown in @fig:pipeline-results. Pipeline mode achieves speedups of 1.89x sequentially, 3.41x with multiprocessing, and 4.07x with free-threading, while bulk loading achieves 1.91x, 3.79x, and 4.27x. Both target the warehouse round trips identified in the initial performance analysis, which is why their results are so close.
+
 #workload-figure(
   pipeline-chart-groups + bulk-chart-groups,
   [Mean execution time (left) and mean total CPU time (right) by workload for pipelined and bulk-loaded execution.],
   legend-columns: 3,
 ) <fig:pipeline-results>
 
-Pipeline mode and bulk loading both improve performance significantly across the sequential, multiprocessing, and free-threading benchmarks. Pipeline mode achieves speedups of 1.89x sequentially, 3.41x with multiprocessing, and 4.07x with free-threading, while bulk loading achieves 1.91x, 3.79x, and 4.27x. Both target the warehouse round trips identified in the initial performance analysis, which is why their results are so close.
-
+Pipeline mode and bulk loading both improve performance significantly across the sequential, multiprocessing, and free-threading benchmarks, as shown in @fig:pipeline-results. Pipeline mode achieves speedups of 1.89x sequentially, 3.41x with multiprocessing, and 4.07x with free-threading, while bulk loading achieves 1.91x, 3.79x, and 4.27x. Both target the warehouse round trips identified in the initial performance analysis, which is why their results are so close.
 These improvements coincide with increased CPU utilization. Pipeline mode raises it from 50% to 85% sequentially, from 168% to 321% with multiprocessing, and from 140% to 390% with free-threading, and bulk loading raises it to 75%, 317%, and 375%. This indicates that workers spend less time waiting for database responses. Because bulk loading does not depend on a vendor-specific protocol feature, it provides comparable performance without relying on PostgreSQL pipeline mode.
 
 Memory consumption changes in different directions. Sequential and free-threading use more memory than their baselines, whereas multiprocessing falls from 809 MB without pipelining or bulk loading to 169 MB with pipeline mode and 283 MB with bulk loading. Compared with pipeline mode, bulk loading is slightly faster and uses less CPU time despite its lower CPU utilization, but it uses more memory in all three cases, consistent with `BulkSlowlyChangingDimension` keeping the current version of every member in memory, as explained in @bulk.
