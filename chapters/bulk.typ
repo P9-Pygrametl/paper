@@ -16,7 +16,7 @@ Therefore, we implemented `BulkSlowlyChangingDimension` in order to remove the d
     page_dim = BulkSlowlyChangingDimension(
       name="page",
       key="pageid",
-      attributes=["url", "size", "validfrom", "validto", "version"],
+      attributes=["url", "validfrom", "validto", "version", "domain", "topdomain", "serverversion"],
       lookupatts=["url"],
       versionatt="version",
       fromatt="validfrom",
