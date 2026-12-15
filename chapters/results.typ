@@ -16,7 +16,7 @@ Across all implementations, execution time and total CPU time scale roughly line
 
 == Baseline
 
-Unless otherwise stated, the sequential CPython benchmark serves as the reference baseline for all speedup calculations. The full summary of all benchmarks can be found in @tab:summary. At the 100-webpage workload, the baseline completes execution in 68.8 s on average, with a standard deviation of 0.3 s. It runs with a peak @PSS of 104 MB and achieves 50% CPU utilization. The relatively low CPU utilization indicates that the @ETL process spends considerable time waiting, consistent with the findings of the initial performance analysis.
+Unless otherwise stated, the sequential CPython benchmark serves as the reference baseline for all speedup calculations. The full summary of all benchmarks can be found in @tab:summary. At the 100-webpage workload, the baseline completes execution in 68.8 s on average, with a standard deviation of 0.3 s. It runs with a peak @PSS of 104 MB and achieves 50% CPU utilization. The relatively low CPU utilization indicates that the @ETL workflow spends considerable time waiting, consistent with the findings of the initial performance analysis.
 
 #figure(
   full-summary-table(),
