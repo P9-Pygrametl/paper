@@ -59,10 +59,7 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0)
-        and row.runtime == group.at(1)
-        and int(row.cores) == cores
-        and row.at(metric) != ""
+      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
@@ -148,24 +145,6 @@
   block(breakable: false, width: 100%, inset: 5pt, align(left)[
     #show: codly.set_(number-enabled: false)
     ```conf
-    # WARNING (may prevent startup)
-    # wal_compression = lz4 requires PostgreSQL compiled
-    # with --with-lz4. Check build support:
-    # SELECT enumvals FROM pg_settings WHERE name = 'wal_compression';
-    #
-    # io_method = io_uring requires PostgreSQL compiled
-    # with --with-liburing, and io_uring allowed by the kernel
-    # (kernel.io_uring_disabled sysctl) and by containers
-    # (Docker default seccomp profile blocks it). Check build support:
-    # SELECT enumvals FROM pg_settings WHERE name = 'io_method';
-    #
-    # NOTE
-    # shared_buffers is large: reserve Linux huge pages
-    # (vm.nr_hugepages) to reduce memory used by page tables
-    # of each connection. Required number of huge pages
-    # (with these settings, while the server is stopped):
-    # postgres -D $PGDATA -C shared_memory_size_in_huge_pages
-
     # DB Version: 18
     # OS Type: Linux
     # DB Type: Web application
@@ -200,4 +179,5 @@
     listen_addresses = '*'
     ```
   ]),
+  caption: [Tested Postgres config],
 )<lst:postgres-config>
