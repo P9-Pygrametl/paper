@@ -28,7 +28,7 @@ As shown in @fig-etl-workflow, an @ETL workflow consists of three stages:
 
 
 == Parallelism in pygrametl <parallelism>
-To exploit the @ETL workflow structure on multi-core CPUs, workflows require both task and data parallelism. Task parallelism lets independent stages run concurrently, while data parallelism distributes the rows of a single stage across _workers_. A worker is a process, thread, or coroutine that executes tasks.
+To exploit the @ETL workflow structure on multi-core CPUs, workflows require both task and data parallelism. Task parallelism lets independent stages run concurrently, while data parallelism distributes the rows of a single stage across workers. A _worker_ is a process, thread, or coroutine that executes tasks.
 
 In `pygrametl`, the developer decides which stages run in separate workers, while dependencies between stages determine which stages can run concurrently. Python's standard implementation is CPython with the @GIL enabled, so that only one thread executes Python bytecode at a time. Blocking OS I/O and some native Python extensions release the @GIL, but CPU-bound Python work remains serialized within a process. `pygrametl.parallel` provides the following abstractions to coordinate a parallel @ETL workflow @Pygrametl2011:
 
