@@ -10,7 +10,7 @@ The evaluated approaches carry distinct adoption trade-offs. Pipelining requires
 
 Free-threading preserves `pygrametl.parallel` while removing the dependency on `fork` and enabling parallel execution on Windows, provided that shared caches and wrappers remain thread-safe. It is also less sensitive to batch and queue sizing than multiprocessing. In contrast, async/await requires substantial changes to existing `pygrametl` abstractions and user workflows.
 
-Tuning spreads reach 64% to 79% on sequential CPython benchmarks without pipelining or bulk loading, 11% to 68% on the parallel CPython benchmarks, and 7% to 8% on `sequential pipeline` and `sequential bulk`, as shown in @tab:tuning-sensitivity. Within the parallel CPython benchmarks, free-threading exhibits lower configuration sensitivity than multiprocessing across all four benchmark pairs, with spreads of 11% to 19% compared with 19% to 68%.
+Tuning spreads reach 64% to 79% on sequential CPython benchmarks without pipelining or bulk loading, 11% to 68% on the parallel CPython benchmarks, and 7% to 8% on `sequential pipeline` and `sequential bulk`, as shown in @tab:tuning-sensitivity. Within the parallel CPython benchmarks, free-threading exhibits lower configuration sensitivity than multiprocessing across all four benchmarks, with spreads of 11% to 19% compared with 19% to 68%.
 
 == Recommendations for pygrametl
 Our evaluation shows that reducing warehouse round trips and enabling shared-memory parallelism on CPython deliver the largest gains, while Jython offers no advantage over CPython's parallel options at the 100-webpage workload. This points to five concrete changes for `pygrametl`:
