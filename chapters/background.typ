@@ -38,6 +38,7 @@ In `pygrametl`, parallelism has to be managed programmatically. The developer de
 
 === Multiprocessing <multiprocessing>
 `pygrametl.parallel` implements the abstractions above with `multiprocessing`, using processes to bypass the @GIL while keeping sequential @ETL logic largely unchanged @Pygrametl2011. The parallel module relies on `fork` , which means processes inherit the caller's table objects and caches. A new process is a copy of the caller, including its address space and open file descriptors, with memory pages shared copy-on-write until either process writes to them. Because processes do not by default share mutable memory, row dictionaries and surrogate keys must be serialized and sent to the worker process over queues. `fork` also avoids re-importing modules in the new process.  `pygrametl.parallel` does not check the platform and sets `fork` as the `multiprocessing` start method when it is imported. 
+
 However, `fork` is unavailable on Windows, so importing the module fails. On macOS, `fork` is considered unsafe because system libraries can start threads, potentially causing subprocesses to crash @PythonMultiprocessingDocs, meaning developers use it at their own risk.
 
 === Jython <jython>

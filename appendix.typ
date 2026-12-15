@@ -16,11 +16,6 @@
 #tuning-selected-figure()
 
 = Results <app:results-summary>
-#figure(
-  full-summary-table(),
-  caption: [Summary of all implementations at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
-) <tab:summary>
-
 == Latency Results
 #include "chapters/result_latency.typ"
 
