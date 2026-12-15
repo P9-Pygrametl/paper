@@ -13,7 +13,7 @@ This section introduces @ETL workflows in general, presents `pygrametl`, outline
 *Load:* The transformed data is written to the data warehouse as facts. Facts are stored in a fact table that holds a measure and references to the dimension tables. Loading is mostly I/O-bound, since each fact results in a database insert or a bulk load, although maintaining caches and allocating surrogate keys adds CPU work.
 
 == pygrametl
-`pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. It expresses @ETL workflows directly in Python, representing rows as plain dict objects, so developers get full programmatic control and access to Python's ecosystem. The main abstractions `pygrametl` provides for building these workflows are described below.
+`pygrametl` is an open-source Python framework for programmatic @ETL development @Pygrametl2011. It expresses @ETL workflows directly in Python, representing rows as plain `dict` objects, so developers get full programmatic control and access to Python's ecosystem. The main abstractions `pygrametl` provides for building these workflows are described below.
 
 *Extract:*
 `SQLSource` reads rows from a database through a PEP 249 database connection @PEP249, and `CSVSource` reads them from a delimited file. `ConnectionWrapper` wraps a PEP 249 connection behind a uniform @RDBMS interface, translating `pyformat` SQL parameters into the target driver's native style and caching translated statements.
