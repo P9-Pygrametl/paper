@@ -20,8 +20,7 @@ We implemented `PipelinedConnectionWrapper` as a `ConnectionWrapper` subclass fo
   ],
   kind: "listing",
   supplement: [Listing],
-  caption: [Use of `PipelinedConnectionWrapper`. Excerpt from
-    #link("https://github.com/P9-Pygrametl/Workflow/blob/main/pipelined/pipelined_sequential.py#L60")[[pipelined_sequential.py]].],
+  caption: [Use of `PipelinedConnectionWrapper`. Excerpt from #link("https://github.com/P9-Pygrametl/Workflow/blob/main/pipelined/pipelined_sequential.py#L60")[[pipelined_sequential.py]].],
 ) <lst:pipeline-diff>
 
 #figure(

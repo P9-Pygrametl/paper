@@ -3,8 +3,8 @@
 
 #let c-extract = rgb("#4c78a8")
 #let c-extract-wait = rgb("#a9c0df")
-#let c-transform = rgb("#8f9aa8")
-#let c-transform-wait = rgb("#d5dae1")
+#let c-transform = rgb("#5b7a75")
+#let c-transform-wait = rgb("#b9cbc7")
 #let c-load = rgb("#17253a")
 #let c-load-wait = rgb("#7f8da1")
 #let c-other = rgb("#b8a27a")
@@ -13,10 +13,10 @@
 // (label, color, sequential %, multiprocessing %)
 #let categories = (
   ("Extract CPU", c-extract, 3.88, 0.91),
-  ("Extract wait", c-extract-wait, 3.68, 0.50),
   ("Transform CPU", c-transform, 5.00, 4.11),
-  ("Transform wait", c-transform-wait, 0.00, 14.28),
   ("Load CPU", c-load, 41.97, 28.29),
+  ("Extract wait", c-extract-wait, 3.68, 0.50),
+  ("Transform wait", c-transform-wait, 0.00, 14.28),
   ("Load wait", c-load-wait, 45.43, 51.12),
 )
 

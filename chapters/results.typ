@@ -1,10 +1,6 @@
 
-#import "../figures/results-summary.typ": (
-  async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table,
-)
-#import "../figures/results-chart.typ": (
-  async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure,
-)
+#import "../figures/results-summary.typ": async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
+#import "../figures/results-chart.typ": async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure
 #import "result_scaling.typ": all-groups, scaling-figure
 #import "../helpers/results-common.typ": group-name
 
@@ -37,7 +33,7 @@ We compare the performance of the sequential baseline with multiprocessing and f
   legend-columns: 3,
 ) <fig:parallel-results>
 
-Multiprocessing takes 70.6 s, corresponding to a speedup of 0.98x, so it does not reduce execution time relative to the sequential baseline. Its peak @PSS increases to 809 MB, approximately eight times that of the sequential baseline. The difference is largely present already at 25 webpages, where multiprocessing uses 728 MB against 56 MB for the baseline. It is therefore more consistent with a fixed per-worker cost than with the duplication of data-dependent state described in @multiprocessing.
+Multiprocessing takes 70.6 s, corresponding to a speedup of 0.98x, so it does not reduce execution time relative to the sequential baseline. Its peak @PSS increases to 809 MB, approximately eight times that of the sequential baseline. The difference is largely present already at 25 webpages, where multiprocessing uses 728 MB against 56 MB for the baseline. It is therefore more consistent with a fixed per-worker cost than with the duplication of data-dependent state described in @parallelism.
 
 Free-threading performs better, completing execution in 49.7 s with a speedup of 1.38x. Its peak @PSS is 313 MB, 495 MB less than multiprocessing, consistent with workers sharing one interpreter and address space instead of each process carrying its own overhead. However, free-threading does not improve sequential execution. The sequential free-threaded benchmark takes 73.4 s, approximately 7% longer than standard CPython.
 

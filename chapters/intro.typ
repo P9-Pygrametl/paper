@@ -9,8 +9,8 @@ Our central finding is that waiting, rather than the @GIL, is the first-order bo
 
 We make three contributions:
 
-- *An empirical characterization of where time goes.* We profile the sequential and multiprocessing workflows and show that @SCD loading dominates waiting time, while multiprocessing barely reduces it.
-- *Practical integrations for `pygrametl`.* We add a thread-based backend for `pygrametl.parallel` that removes the `fork` dependency, enabling parallel execution on Windows and safe parallel use on macOS; `PipelinedConnectionWrapper` for PostgreSQL pipeline mode; and `BulkSlowlyChangingDimension`/`CachedBulkSlowlyChangingDimension` for bulk @SCD writes.
-- *An evaluation across alternatives, workloads, tuning, and cores.* We compare free-threading, multiprocessing, Jython, async extraction, pipeline mode, and bulk loading across four workloads, examining the effects of tuning, core scaling, and network latency. We validate all outputs against a sequential oracle and include microbenchmark results for subinterpreters.
++ *An empirical characterization of where time goes.* We profile the sequential and multiprocessing workflows and show that @SCD loading dominates waiting time, while multiprocessing barely reduces it.
++ *Practical integrations for `pygrametl`.* We add a thread-based backend for `pygrametl.parallel` that removes the `fork` dependency, enabling parallel execution on Windows and safe parallel use on macOS; `PipelinedConnectionWrapper` for PostgreSQL pipeline mode; and `BulkSlowlyChangingDimension`/`CachedBulkSlowlyChangingDimension` for bulk @SCD writes.
++ *An evaluation across alternatives, workloads, tuning, and cores.* We compare free-threading, multiprocessing, Jython, async extraction, pipeline mode, and bulk loading across four workloads, examining the effects of tuning, core scaling, and network latency. We validate all outputs against a sequential oracle and include microbenchmark results for subinterpreters.
 
 Section 2 reviews related work and Section 3 provides background on @ETL and `pygrametl`. Section 4 presents the profiling and the evaluated approaches, Section 5 describes the experimental setup, Section 6 reports the results, and Section 7 discusses them. Sections 8 and 9 conclude and outline future work.
