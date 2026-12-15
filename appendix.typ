@@ -62,10 +62,7 @@
 #let values-for(group, cores, metric) = {
   rows
     .filter(row => (
-      row.implementation == group.at(0)
-        and row.runtime == group.at(1)
-        and int(row.cores) == cores
-        and row.at(metric) != ""
+      row.implementation == group.at(0) and row.runtime == group.at(1) and int(row.cores) == cores and row.at(metric) != ""
     ))
     .map(row => float(row.at(metric)))
 }
@@ -145,3 +142,61 @@
   ],
 ) <tab:scaling>
 
+
+== Tested Postgres config
+#figure(
+  block(breakable: false, width: 100%, inset: 5pt, align(left)[
+    ```conf
+    # WARNING (may prevent startup)
+    # wal_compression = lz4 requires PostgreSQL compiled
+    # with --with-lz4. Check build support:
+    # SELECT enumvals FROM pg_settings WHERE name = 'wal_compression';
+    #
+    # io_method = io_uring requires PostgreSQL compiled
+    # with --with-liburing, and io_uring allowed by the kernel
+    # (kernel.io_uring_disabled sysctl) and by containers
+    # (Docker default seccomp profile blocks it). Check build support:
+    # SELECT enumvals FROM pg_settings WHERE name = 'io_method';
+    #
+    # NOTE
+    # shared_buffers is large: reserve Linux huge pages
+    # (vm.nr_hugepages) to reduce memory used by page tables
+    # of each connection. Required number of huge pages
+    # (with these settings, while the server is stopped):
+    # postgres -D $PGDATA -C shared_memory_size_in_huge_pages
+
+    # DB Version: 18
+    # OS Type: Linux
+    # DB Type: Web application
+    # Total Memory (RAM): 64 GB
+    # CPUs num: 20
+    # Connections num: 20
+    # Data Storage: NVMe storage
+    # Total Data Size: 1x - 3x RAM
+
+    max_connections = 20                 # restart required
+    shared_buffers = 16GB                # restart required
+    effective_cache_size = 48GB
+    maintenance_work_mem = 4GB
+    wal_buffers = 16MB                   # restart required
+    random_page_cost = 1.1
+    effective_io_concurrency = 1000
+    maintenance_io_concurrency = 1000
+    work_mem = 409MB
+    jit = off
+    wal_compression = lz4
+    autovacuum_max_workers = 4
+    autovacuum_work_mem = 1GB
+    autovacuum_vacuum_cost_limit = 267
+    io_method = worker                 
+    min_wal_size = 1GB
+    max_wal_size = 4GB                   # needs free disk space
+    max_worker_processes = 20            # restart required
+    max_parallel_workers_per_gather = 4
+    max_parallel_workers = 20
+    max_parallel_maintenance_workers = 4
+
+    listen_addresses = '*'
+    ```
+  ]),
+)<lst:postgres-config>

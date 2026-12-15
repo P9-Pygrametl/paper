@@ -1,4 +1,40 @@
 = Experimental Setup
+
+This section describes the experimental environment and methodology used to evaluate the ETL approaches introduced in @Methods, including the benchmark harness and parameter-tuning procedure.
+
+== Benchmark Harness
+We define a _benchmark_ as a specific combination of an ETL approach, an execution runtime, and its configuration. Additionally, we evaluate a benchmark using a _workload_ consisting of four dataset sizes: 25, 50, 75, and 100 webpages, corresponding to 1.125, 2.25, 3.375, and 4.5 million fact rows, with 30 repetitions per workload. Execution order is freshly shuffled for each repetition, with no warm-up.
+
+#figure(
+  {
+    set par(justify: false)
+    table(
+      columns: (auto, auto),
+      align: left + top,
+      stroke: none,
+      table.hline(),
+      table.header[*Metric*][*Definition*],
+      table.hline(),
+      [Wall time], [Elapsed real time of the run],
+      [CPU time], [Processor time of the run],
+      [Peak @PSS], [Maximum sampled sum of the @PSS over the process tree],
+      [CPU utilization],
+      [CPU time divided by wall time],
+      table.hline(),
+    )
+  },
+  caption: [Metrics reported for each run.],
+) <tab:metrics>
+To evaluate the approaches introduced in @Methods, we collect the metrics listed in @tab:metrics. CPU time distinguishes speedups from parallel execution from reductions in computational work, while CPU utilization indicates how effectively the cores are used. Since a run may spawn multiple workers or a separate @JVM process, CPU time and memory are aggregated across the process tree: `RUSAGE_CHILDREN` provides cumulative descendant CPU time, and `psutil` samples the summed @PSS every 50 ms.
+
+
+We built _run\_all_, a small Python package that runs each benchmark in an isolated subprocess within the measurement boundary shown in @fig:eval-architecture. It generates source data once per workload, resets the warehouse by dropping and recreating its schema before each run, collects the metrics across the process tree, and stores the results in SQLite. Process isolation prevents interpreter state, memory fragmentation, and lingering workers from affecting subsequent runs.
+
+#include "../figures/eval_architecture.typ"
+
+After each run, the harness validates the resulting warehouse against the corresponding sequential benchmark, designated as the _oracle_, by comparing hashes of their contents. Matching hashes indicate that the execution approach produced the same warehouse data as the sequential implementation. This uncovered a concurrency bug in pygrametl's `SharedConnectionWrapperClient`: `commit()` could be enqueued before workers had flushed their remaining operations, causing trailing dimension inserts to be omitted and leaving orphaned fact rows. We fixed this by joining the workers before enqueuing the commit.
+
+== Server Setup
 #figure(
   {
     set par(justify: false)
@@ -23,7 +59,7 @@
       [Psycopg], [3.3.5 (psycopg-c)],
       table.hline(stroke: 0.4pt + luma(180)),
       table.cell(colspan: 2)[_Python Runtimes_],
-      [CPython], [3.15.1 (default @GIL) and \ `3.15.1t` (free-threaded), \ via uv @AstralUV (Clang 23.1.3)],
+      [CPython], [3.15.1 (default @GIL) and \ 3.15.1t (free-threaded), \ via uv @AstralUV (Clang 23.1.3)],
       [Jython], [2.7.3 on OpenJDK 1.8.0\_512 (PostgreSQL JDBC 42.7.10)],
       table.hline(),
     )
@@ -31,7 +67,31 @@
   caption: [Hardware and software environment used for all benchmarks.],
 ) <tab:environment>
 
-All benchmarks run on the hardware and software stack listed in @tab:environment, with the source and warehouse databases in separate PostgreSQL 18.6 Docker containers using the default configuration. Preliminary tests with a data-warehouse configuration generated via pgtune @pgtune show negligible differences in execution time across sequential, parallel, and pipelined runs, suggesting that server-side configuration is not the limiting factor; keeping the default settings therefore avoids arbitrary tuning bias while preserving reproducibility. For psycopg connections, the CPython benchmarks use its compiled psycopg-c backend rather than the pure-Python ctypes implementation, avoiding foreign-function and row-adaptation overhead. Importing psycopg-c does not re-enable the @GIL on the free-threaded build, so the 3.15t benchmarks run with the @GIL disabled throughout.
+All benchmarks use the hardware and software listed in @tab:environment. The source and warehouse databases run in separate PostgreSQL 18.6 Docker containers with the default configuration. Preliminary tests with a pgtune-generated data-warehouse configuration @pgtune showed negligible execution-time differences across sequential, parallel, and pipelined runs, so we retain the defaults. The tested configuration is provided in @lst:postgres-config. CPython benchmarks use the compiled psycopg-c implementation rather than the slower pure-Python implementation, which calls libpq through ctypes and adapts rows in Python.
 
-We define a _benchmark_ as a specific combination of an @ETL workflow, a Python runtime, and environment variables. Each benchmark runs 30 times with the execution order freshly shuffled on each repetition and with no warm-up. Whereas preliminary tests used 10 repetitions, wall-clock execution times exhibit noticeable run-to-run variance and occasional outliers caused by operating system scheduling and container I/O jitter. Running 30 repetitions per benchmark reduces sensitivity to isolated outliers and provides a stronger statistical basis for estimating mean execution times and standard deviation.
 
+== Parameter Tuning
+#figure(
+  table(
+    columns: (auto, auto),
+    align: (left, left),
+    stroke: none,
+    table.hline(),
+    table.header[*Parameter*][*Values*],
+    table.hline(),
+    [`batchsize`], [250, 500, 1000, 2500],
+    [`queuesize`], [10, 50, 100, 200],
+    [`bulksize`], [50k, 100k, 250k, 500k],
+    [`fetchsize`], [1k, 5k, 20k, 100k],
+    table.hline(stroke: 0.3pt),
+    [`-Xmx`], [4g, 6g, 8g],
+    table.hline(),
+  ),
+  caption: [Tuning values.],
+) <tab:tuning>
+
+The parameters investigated for throughput are listed in @tab:tuning. `batchsize` and `queuesize` control the number of rows buffered by decoupled dimensions, fact tables, and `ProcessSource`; `bulksize` sets the number of fact rows accumulated before a `COPY`; and `fetchsize` sets the number of source rows retrieved per database round trip. Unlike the application-level parameters configured in code, `-Xmx` is passed as a command-line argument to the @JVM to set the maximum heap size for the Jython benchmarks.
+
+Candidate values were selected from preliminary development runs to cover a broad range of configurations. Since optimal values depend on workload size, we tune using the largest workload 4.5 million fact rows and reuse the selected configurations for smaller workloads.
+
+Exhaustive search across the 16 benchmarks would require 2,960 configurations. Instead, we use Coordinate Descent @wright2015coordinate, tuning one parameter at a time while holding the others fixed. Each pass visits a benchmark's parameters in randomized order; every candidate is evaluated twice, and the value with the lowest median wall time is retained. Passes stop when a pass makes no changes or after three passes, limiting the worst case to 1,236 runs. This approach finds a local optimum and does not jointly tune interacting parameters such as `batchsize` and `queuesize`. Since incumbent configurations are re-evaluated during tuning, final selection considers only configurations measured at least four times and chooses the one with the lowest median wall time.

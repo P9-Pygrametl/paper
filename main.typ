@@ -72,7 +72,6 @@
   #include "chapters/pipeline_mode.typ"
   #include "chapters/bulk.typ"
   #include "chapters/experiment.typ"
-  #include "chapters/benchmarking_harness.typ"
   #include "chapters/results.typ"
   #include "chapters/discussion.typ"
   #include "chapters/conclusion.typ"
