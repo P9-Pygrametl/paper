@@ -1,5 +1,4 @@
-#import "../helpers/listings.typ": line-num-enabled, line-num-start, line-num-step, numbered-listings
-#show: numbered-listings
+#import "@preview/codly:2.0.0" as codly
 
 == Bulk Loading <bulk>
 
@@ -8,39 +7,33 @@ The existing `SlowlyChangingDimension` maintains a slowly changing dimension one
 `BulkSlowlyChangingDimension` removes the database lookup from this decision. It keeps the current version of every member in memory, compares incoming rows against that state, buffers new versions, and writes them in bulk when the buffer fills or `endload()` is called. Superseded versions are closed with buffered updates at the same point. Version decisions therefore remain local, and the warehouse only receives the resulting inserts and updates. The class requires `prefill=True` and `cachesize=-1` so that the in-memory state is complete when loading starts, and `endload()` is idempotent.
 
 #figure(
-  block(
-    width: 100%,
-    inset: 5pt,
-    align(left)[
-      #set text(size: 8.5pt)
-      #line-num-start.update(1)
+  [
+    #show: codly.set_(unnumbered: (2,))
+    ```python
+    def copy_loader(name, atts, fieldsep, rowsep, nullval, filehandle):
+      ...
 
-      ```python
-      def copy_loader(name, atts, fieldsep, rowsep, nullval, filehandle):
-        ...
+    page_dim = BulkSlowlyChangingDimension(
+      name="page",
+      key="pageid",
+      attributes=["url", "size", "validfrom", "validto", "version"],
+      lookupatts=["url"],
+      versionatt="version",
+      fromatt="validfrom",
+      toatt="validto",
+      srcdateatt="lastmoddate",
+      cachesize=-1,
+      prefill=True,
+      bulkloader=copy_loader,
+      bulksize=1000,
+    )
 
-      page_dim = BulkSlowlyChangingDimension(
-        name="page",
-        key="pageid",
-        attributes=["url", "size", "validfrom", "validto", "version"],
-        lookupatts=["url"],
-        versionatt="version",
-        fromatt="validfrom",
-        toatt="validto",
-        srcdateatt="lastmoddate",
-        cachesize=-1,
-        prefill=True,
-        bulkloader=copy_loader,
-        bulksize=1000,
-      )
+    for row in rows:
+      row["pageid"] = page_dim.scdensure(row)
 
-      for row in rows:
-        row["pageid"] = page_dim.scdensure(row)
-
-      page_dim.endload()
-      ```
-    ],
-  ),
+    page_dim.endload()
+    ```
+  ],
   kind: "listing",
   supplement: [Listing],
   caption: [Loading a slowly changing dimension with a custom bulk loader.],
