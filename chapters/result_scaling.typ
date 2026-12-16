@@ -72,27 +72,6 @@
   result.sorted(key: group => (group-name(group), runtime-name(group.at(1))))
 }
 
-#let groups-named(names) = all-groups.filter(group => names.contains(group-name(group)))
-
-#let cpython-scaling-groups = groups-named((
-  "sequential",
-  "multiprocessing",
-  "multiprocessing async",
-  "free-threading",
-  "free-threading async",
-))
-
-#let pipeline-scaling-groups = groups-named((
-  "pipeline sequential",
-  "pipeline multiprocessing",
-  "pipeline free-threading",
-))
-
-#let jython-scaling-groups = groups-named((
-  "jython sequential",
-  "jython multiprocessing",
-))
-
 #let values-for-core(group, cores, metric) = {
   rows
     .filter(row => (
@@ -111,32 +90,6 @@
   values.sum() / values.len()
 }
 
-#let std-of(values) = {
-  if values.len() == 0 {
-    return none
-  }
-  let m = mean-of(values)
-  calc.sqrt(
-    values.map(x => calc.pow(x - m, 2)).sum() / calc.max(values.len() - 1, 1),
-  )
-}
-
-#let fmt-scaling(value, d: 1) = {
-  if value == none {
-    return [–]
-  }
-  str(calc.round(value, digits: d))
-}
-
-#let metric-cell(group, cores) = {
-  let v = values-for-core(group, cores, "wall_seconds")
-  if v.len() == 0 {
-    [-]
-  } else {
-    [#fmt-scaling(mean-of(v)) ± #fmt-scaling(std-of(v))]
-  }
-}
-
 #let speedup-of(group, cores) = {
   let base = mean-of(values-for-core(group, 1, "wall_seconds"))
   let value = mean-of(values-for-core(group, cores, "wall_seconds"))
@@ -145,43 +98,6 @@
   } else {
     base / value
   }
-}
-
-#let speedup-cell(group, cores) = {
-  let speedup = speedup-of(group, cores)
-  if speedup == none {
-    [-]
-  } else {
-    [#fmt-scaling(speedup, d: 2) ×]
-  }
-}
-
-// Complete absolute wall-time table for the appendix.
-#let scaling-table() = {
-  let body = all-groups
-    .map(group => (
-      [#group-name(group)],
-      [#runtime-name(group.at(1))],
-      metric-cell(group, 1),
-      metric-cell(group, 2),
-      metric-cell(group, 4),
-      metric-cell(group, 8),
-      speedup-cell(group, 8),
-    ))
-    .flatten()
-
-  set text(size: 10pt)
-  set par(justify: false)
-  table(
-    columns: (1fr, auto, auto, auto, auto, auto, auto),
-    stroke: none,
-    align: (left, left, right, right, right, right, right),
-    table.hline(),
-    table.header[*Benchmark*][*Runtime*][*1 core*][*2 cores*][*4 cores*][*8 cores*][*8/1*],
-    table.hline(),
-    ..body,
-    table.hline(),
-  )
 }
 
 #let scaling-chart(selected-groups) = {
@@ -202,7 +118,7 @@
     width: 100%,
     height: 7cm,
     xaxis: (ticks: core-counts, subticks: none),
-    yaxis: (ticks: (1, 1.5, 2, 2.5, 3, 3.5), subticks: none),
+    yaxis: (ticks: (1, 1.5, 2, 2.5, 3, 3.5, 4), subticks: none),
     ..plots,
   )
 }

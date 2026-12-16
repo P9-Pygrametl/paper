@@ -1,5 +1,5 @@
 
-#import "../figures/results-summary.typ": async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
+#import "../figures/results-summary.typ": baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
 #import "../figures/results-chart.typ": async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure
 #import "result_scaling.typ": all-groups, scaling-figure
 #import "../helpers/results-common.typ": group-name
@@ -53,7 +53,7 @@ Memory consumption changes in different directions. Sequential and free-threadin
 
 == Asynchronous Extraction
 
-We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, and in sequential execution on both builds. Across all four configurations, asynchronous extraction provides only minor reductions in execution time compared to the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in @fig:async-results and @tab:async in @app:results-summary.
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, and in sequential execution on both builds. Across all four configurations, asynchronous extraction provides only minor reductions in execution time compared to the corresponding synchronous benchmarks. The detailed workload comparisons are presented in @fig:async-results in @app:results-summary.
 
 For multiprocessing, asynchronous extraction changes execution time from 70.6 to 67.6 s, while free-threading changes from 49.7 to 48.9 s. Sequential execution improves from 68.8 to 68.0 s on standard CPython and from 73.4 to 72.1 s on the free-threaded build, changing the speedup from 1.00x to 1.01x and from 0.94x to 0.95x. These changes correspond to reductions of 4.2%, 1.7%, 1.1%, and 1.8%, respectively. Relative to the sequential baseline, asynchronous multiprocessing reaches a speedup of 1.02x. Asynchronous free-threading reaches a speedup of 1.41x, compared with 1.38x for synchronous free-threading, indicating that asynchronous extraction contributes little to the overall speedup.
 
@@ -85,19 +85,19 @@ To investigate how the benchmarks use additional CPU cores, we vary the number o
 
 @fig:scaling shows the resulting speedups. The sequential CPython benchmarks are omitted because their execution times show little variation as more cores become available. @tab:scaling presents the complete wall-time table across all benchmarks.
 
-Multiprocessing peaks at four cores, reaching 1.96x speedup before falling to 1.31x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.08x and 1.83x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
+Multiprocessing peaks at four cores, reaching 2.59x speedup before falling to 2.43x at eight. Asynchronous multiprocessing follows a similar trend, reaching 2.67x and 2.55x, respectively. At eight cores, the workers use less than two cores' worth of CPU, indicating considerable waiting. Free-threading continues to improve through eight cores, unlike multiprocessing, potentially benefiting from shared memory and reduced inter-process communication.
 
-Pipeline multiprocessing reaches 3.08x speedup at four cores and 3.17x at eight, while free-threading pipeline reaches 2.77x and 3.24x, respectively. The improvement from four to eight cores is comparatively small.
+Pipeline multiprocessing reaches 3.13x speedup at four cores and 3.28x at eight, while free-threading pipeline reaches 3.00x and 3.56x, respectively. The improvement from four to eight cores is comparatively small for multiprocessing pipeline, while free-threading pipeline improves more.
 
-At eight cores, multiprocessing bulk reaches 3.14x speedup and free-threading bulk 3.38x, close to the 3.17x and 3.24x of their pipelined counterparts.
+At eight cores, multiprocessing bulk reaches 3.13x speedup and free-threading bulk 3.27x, close to the 3.28x and 3.56x of their pipelined counterparts.
 
-Jython sequential reaches 1.90x speedup at two cores, with little improvement at eight, where it reaches 2.00x. Jython multiprocessing achieves the highest relative speedup of 3.53x, although its absolute execution time remains higher than that of the pipeline and bulk-loading parallel benchmarks, and it has a substantially larger memory footprint than CPython.
+Jython sequential reaches 1.88x speedup at two cores, with little improvement at eight, where it reaches 2.00x. Jython multiprocessing reaches 3.23x at eight cores, although its absolute execution time remains higher than that of the pipeline and bulk-loading parallel benchmarks, and it has a substantially larger memory footprint than CPython.
 
 == Subinterpreters vs. Multiprocessing
 
 As outlined in @subinterpreters, we also investigated whether subinterpreters could provide an alternative to multiprocessing without requiring separate operating system processes. The microbenchmarks indicate benefits in task distribution and memory consumption. However, subinterpreters introduce greater overhead when transferring dictionaries and initializing workers.
 
-This is particularly relevant to `pygrametl`, where rows are represented as dictionaries and must be transferred between parallel @ETL operations. Unlike multiprocessing with `fork`, subinterpreters cannot inherit Python objects from the parent interpreter. Objects required by each worker must therefore be transferred or initialized within its interpreter.
+This is particularly relevant to `pygrametl`, where rows are represented as dictionaries and must be transferred between parallel @ETL operations. Unlike multiprocessing, subinterpreters cannot inherit Python objects from the parent interpreter. Objects required by each worker must therefore be transferred or initialized within its interpreter.
 
 The dictionary-transfer microbenchmark in the appendix @fig:dict-transfer shows that multiprocessing queues achieve higher throughput than subinterpreters across the tested dictionary sizes. Supporting subinterpreters would additionally require adapting worker creation and communication between workers. Given the overhead associated with dictionary transfer and the implementation changes required, we decided not to pursue a subinterpreter-based implementation of `pygrametl`.
 

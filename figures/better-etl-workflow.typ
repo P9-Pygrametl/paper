@@ -1,9 +1,9 @@
-#let red = rgb("#17253a")
+#let color = rgb("#17253a")
 #let at(x, y, body) = place(top + left, dx: x, dy: y, body)
 
 // Database cylinder: left x, centre y of the top ellipse, width, ellipse radius, ring spacing
 #let database(x, y, w, ry, step) = {
-  let s = stroke(paint: red, thickness: 3.5pt, cap: "round")
+  let s = stroke(paint: color, thickness: 7.5pt, cap: "round")
   let k = 0.5523 // Bézier constant for elliptical arcs
   let (rx, h) = (w / 2, 4 * step)
   at(x, y - ry, ellipse(width: w, height: 2 * ry, stroke: s))
@@ -21,20 +21,36 @@
   }
 }
 
-// Right-pointing chevron block for the transformation stage
 #let transform-shape(cx, cy) = {
-  let s = stroke(paint: red, thickness: 4.5pt, join: "round", cap: "round")
-  let (left, right, notch, tip, half) = (cx - 107pt, cx + 75pt, cx - 67pt, cx + 112pt, 76pt)
-  at(0pt, 0pt, curve(
-    stroke: s,
-    curve.move((left, cy - half)),
-    curve.line((right, cy - half)),
-    curve.line((tip, cy)),
-    curve.line((right, cy + half)),
-    curve.line((left, cy + half)),
-    curve.line((notch, cy)),
-    curve.close(),
-  ))
+  let s = stroke(paint: color, thickness: 6pt, join: "round", cap: "round")
+  let p(r, a) = (cx + r * calc.cos(a), cy + r * calc.sin(a))
+  let path(pts, closed: false) = at(0pt, 0pt, curve(stroke: s, curve.move(pts.first()), ..pts.slice(1).map(q => curve.line(q)), ..if closed { (curve.close(),) }))
+  let ring(x, y, r) = at(x - r, y - r, circle(radius: r, stroke: s))
+  // gear
+  path(
+    range(8)
+      .map(i => {
+        let a = i * 45deg
+        (p(32pt, a - 15deg), p(43pt, a - 9deg), p(43pt, a + 9deg), p(32pt, a + 15deg))
+      })
+      .join(),
+    closed: true,
+  )
+  ring(cx, cy, 16pt)
+  // arrows: top-right, then bottom-left
+  for turn in (0deg, 180deg) {
+    path(range(25).map(i => p(70pt, turn + 252deg + i * 4.5deg)))
+    let end = turn + 360deg
+    let (x, y) = p(70pt, end)
+    let wing(a) = (x + 14pt * calc.cos(end + a), y + 14pt * calc.sin(end + a))
+    path((wing(-135deg), (x, y), wing(-45deg)))
+  }
+  // input circle
+  let (x, y) = p(76pt, 214deg)
+  ring(x, y, 22pt)
+  // output triangle
+  let (x, y) = p(76pt, 33deg)
+  path(((x, y - 26pt), (x + 27pt, y + 20pt), (x - 27pt, y + 20pt)), closed: true)
 }
 
 // Double-headed arrow from point a to point b
@@ -56,9 +72,8 @@
   }
 }
 
-#let label-at(x, y, body) = at(x - 150pt, y - 15pt,
-  box(width: 300pt, height: 30pt, align(center + horizon, body)))
-  
+#let label-at(x, y, body) = at(x - 150pt, y - 15pt, box(width: 300pt, height: 30pt, align(center + horizon, body)))
+
 // ── Figure ────────────────────────────────────────────
 #figure(
   layout(avail => {
@@ -77,7 +92,7 @@
           database(62pt, 75pt, 106pt, 22pt, 24.5pt)
           // Ellipsis for the omitted data sources between 1 and N
           for dy in (-34pt, 0pt, 34pt) {
-            at(115pt - 6pt, 340pt + dy - 6pt, circle(radius: 6pt, fill: red))
+            at(115pt - 6pt, 340pt + dy - 6pt, circle(radius: 6pt, fill: color))
           }
           database(62pt, 507pt, 106pt, 22pt, 24.5pt)
           database(857pt, 291pt, 106pt, 22pt, 24.5pt)
@@ -87,14 +102,14 @@
 
           // Arrows
           arrow((203pt, 145pt), (362.77pt, 247.77pt))
-          arrow((203pt, 340pt), (398pt, 340pt))
+          arrow((203pt, 340pt), (362.77pt, 340pt))
           arrow((203pt, 535pt), (362.77pt, 432.23pt))
           arrow((637pt, 340pt), (827pt, 340pt))
 
           // Labels
           label-at(115pt, 219pt)[Data Source 1]
           label-at(115pt, 651pt)[Data Source N]
-          label-at(300pt, 295pt)[Extract]
+          label-at(280pt, 295pt)[Extract]
           label-at(498pt, 440pt)[Transform]
           label-at(732pt, 295pt)[Load]
           label-at(910pt, 435pt)[Data Warehouse]
@@ -103,6 +118,6 @@
     })
   }),
   kind: image,
-  caption: [An @ETL workflow extracts data from data sources, transforms it, and loads it into a data warehouse.],
+  caption: [Architectural overview of an @ETL workflow],
 ) <fig-etl-workflow>
 

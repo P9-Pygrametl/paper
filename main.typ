@@ -11,6 +11,7 @@
 #show raw.where(block: true): codly.new
 #show: codly.lang-set_(display-name: false)
 #show codly.selector(): set text(size: 7.5pt)
+#show: codly.theme("one-light", accent: rgb("8250df"), stroke: none)
 
 #set page(paper: "a4", margin: (x: 2cm, y: 2.5cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 11pt)

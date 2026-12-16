@@ -80,7 +80,7 @@
     .enumerate()
     .map(((i, group)) => (
       y: n - i,
-      name: label-of(group),
+      name: group-name(group),
       base: latency-mean(group, (0, 0)),
       source: latency-mean(group, (5, 0)),
       warehouse: latency-mean(group, (0, 5)),
@@ -196,7 +196,6 @@
   let body = latency-groups
     .map(group => (
       [#group-name(group)],
-      [#runtime-name(group.at(1))],
       latency-cell(group, (0, 0)),
       latency-cell(group, (5, 0)),
       latency-cell(group, (0, 5)),
@@ -206,11 +205,11 @@
   set par(justify: false)
 
   table(
-    columns: (1fr, auto, auto, auto, auto),
+    columns: (1fr, auto, auto, auto),
     stroke: none,
-    align: (left, left, right, right, right),
+    align: (left, right, right, right),
     table.hline(),
-    table.header[*Benchmark*][*Runtime*][*0 ms*][*+5 ms source*][*+5 ms warehouse*],
+    table.header[*Benchmark*][*0 ms*][*+5 ms source*][*+5 ms warehouse*],
     table.hline(),
     ..body,
     table.hline(),

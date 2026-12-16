@@ -10,23 +10,13 @@
         from pygrametl.jythonmultiprocessing import ...
       else:
         _is_gil_enabled = getattr(sys, "_is_gil_enabled", lambda: True)
-      ```
-    ]
 
-    #[
-      #show: codly.set_(offset: 46)
-      ```python
-      if not _is_gil_enabled():
-        from queue import Queue
-        from threading import Thread as Process
-      ```
-    ]
+        if not _is_gil_enabled():
+          from queue import Queue
+          from threading import Thread as Process
 
-    #[
-      #show: codly.set_(offset: 50, unnumbered: (5,))
-      ```python
           from pygrametl.nogil import JoinableQueue, Value
-      else:
+        else:
           import multiprocessing
           from multiprocessing import ...
           ...

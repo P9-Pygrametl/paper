@@ -88,7 +88,6 @@
       let worst = medians.last()
       (
         mode-name(mode),
-        runtime-name(mode-group(mode).at(1)),
         tuning-fmt(best),
         tuning-fmt(tuning-median(medians)),
         tuning-fmt(worst),
@@ -114,7 +113,6 @@
 
       (
         name,
-        runtime-name(mode-group(mode).at(1)),
         tuning-param(best.params, "batchsize"),
         tuning-param(best.params, "queuesize"),
         tuning-param(best.params, "bulksize"),
@@ -129,11 +127,11 @@
 #let tuning-sensitivity-figure() = [
   #figure(
     table(
-      columns: (1fr, auto, auto, auto, auto, auto),
-      align: (left, left, right, right, right, right),
+      columns: (1fr, auto, auto, auto, auto),
+      align: (left, right, right, right, right),
       stroke: none,
       table.hline(),
-      table.header[*Benchmark*][*Runtime*][*Best (s)*][*Median (s)*][*Worst (s)*][*Spread*],
+      table.header[*Benchmark*][*Best (s)*][*Median (s)*][*Worst (s)*][*Spread*],
       table.hline(),
       ..tuning-sensitivity-rows,
       table.hline(),
@@ -147,11 +145,11 @@
 #let tuning-selected-figure() = [
   #figure(
     table(
-      columns: (1fr, auto, auto, auto, auto, auto, auto),
-      align: (left, left, right, right, right, right, right),
+      columns: (1fr, auto, auto, auto, auto, auto),
+      align: (left, right, right, right, right, right),
       stroke: none,
       table.hline(),
-      table.header[*Benchmark*][*Runtime*][*Batch*][*Queue*][*Bulk*][*Fetch*][*-Xmx*],
+      table.header[*Benchmark*][*Batch*][*Queue*][*Bulk*][*Fetch*][*-Xmx*],
       table.hline(),
       ..tuning-selected-rows,
       table.hline(),

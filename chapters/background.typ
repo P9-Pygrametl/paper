@@ -2,11 +2,9 @@
 This section introduces @ETL workflows in general, presents `pygrametl`, outlines the challenges of parallelizing @ETL workloads in Python, and describes how `pygrametl` currently supports parallel execution via `multiprocessing` in CPython and `threading` in Jython.
 
 == ETL Workflows <etlworkflows>
-@ETL is the process of populating a data warehouse, which consolidates data from one or more data sources.
-
 #include "../figures/better-etl-workflow.typ"
 
-As shown in @fig-etl-workflow, an @ETL workflow consists of three stages:
+@ETL is the process of populating a data warehouse, which consolidates data from one or more data sources. As shown in @fig-etl-workflow, an @ETL workflow consists of three stages:
 
 *Extract:* Data is read from data sources and handed to the next stage and is mostly I/O-bound.
 
