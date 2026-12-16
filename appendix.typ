@@ -106,16 +106,33 @@
   }
 }
 
+// Sequential CPython reference, pooled over all core counts (it does not scale).
+#let seq-group = all-groups.filter(g => group-name(g) == "sequential" and not g.at(1).ends-with("t")).first()
+
+#let seq-baseline = mean(
+  (1, 2, 4, 8).map(c => values-for(seq-group, c, "wall_seconds")).flatten(),
+)
+
+#let vs-seq-of(group, cores) = {
+  let value = mean(values-for(group, cores, "wall_seconds"))
+  if value == none { none } else { seq-baseline / value }
+}
+
+#let vs-seq-cell(group, cores) = {
+  let s = vs-seq-of(group, cores)
+  if s == none { [-] } else { [#fmt(s, d: 2) ×] }
+}
+
 #let scaling-table() = {
   let body = all-groups
     .map(group => (
       [#group-name(group)],
-      [#runtime-name(group.at(1))],
       metric-cell(group, 1),
       metric-cell(group, 2),
       metric-cell(group, 4),
       metric-cell(group, 8),
       speedup-cell(group, 8),
+      vs-seq-cell(group, 8),
     ))
     .flatten()
 
@@ -123,9 +140,9 @@
   table(
     columns: (1fr, auto, auto, auto, auto, auto, auto),
     stroke: none,
-    align: (left, left, right, right, right, right, right),
+    align: (left, right, right, right, right, right, right),
     table.hline(),
-    table.header[*Benchmark*][*Runtime*][*1 core*][*2 cores*][*4 cores*][*8 cores*][*8/1*],
+    table.header[*Benchmark*][*1 core*][*2 cores*][*4 cores*][*8 cores*][*8/1*][*vs. seq.*],
     table.hline(),
     ..body,
     table.hline(),
@@ -135,7 +152,7 @@
 #figure(
   scaling-table(),
   caption: [
-    Wall time at 100-webpage workload by available @P-core:pla (mean ± sample standard deviation over 10 runs). Speedup is relative to the same benchmark on one @P-core.
+    Wall time at 100-webpage workload by available @P-core:pla (mean ± sample standard deviation over 10 runs). The 8/1 speedup is relative to the same benchmark on one @P-core, while vs. seq. is the speedup at eight @P-core:pla relative to sequential CPython.
   ],
 ) <tab:scaling>
 

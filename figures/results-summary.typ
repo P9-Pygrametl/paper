@@ -29,7 +29,6 @@
   let body = groups
     .map(group => (
       [#group-name(group)],
-      [#runtime-name(group.at(1))],
       metric-cell(group, "wall_seconds"),
       speedup-cell(group),
       metric-cell(group, "peak_pss_mb", d: 0),
@@ -40,15 +39,15 @@
   set text(size: 10pt)
   set par(justify: false)
   table(
-    columns: (1fr, auto, auto, auto, auto, auto),
+    columns: (1fr, auto, auto, auto, auto),
     stroke: none,
     align: (x, y) => if y == 0 {
-      (left + horizon, left + horizon, center, center, center, center).at(x)
+      (left + horizon, center, center, center, center).at(x)
     } else {
-      (left, left, right, right, right, right).at(x)
+      (left, right, right, right, right).at(x)
     },
     table.hline(),
-    table.header[*Benchmark*][*Runtime*][*Time\ (s)*][*Speedup\ (x)*][*Peak PSS\ (MB)*][*CPU util.\ (%)*],
+    table.header[*Benchmark*][*Time\ (s)*][*Speedup\ (x)*][*Peak PSS\ (MB)*][*CPU util.\ (%)*],
     table.hline(),
     ..body,
     table.hline(),
@@ -60,7 +59,6 @@
   let body = selected-groups
     .map(group => (
       [#group-name(group)],
-      [#runtime-name(group.at(1))],
       metric-cell(group, "wall_seconds"),
       speedup-cell(group),
       metric-cell(group, "peak_pss_mb", d: 0),
@@ -71,18 +69,16 @@
   set text(size: 10pt)
   set par(justify: false)
   table(
-    columns: (1fr, auto, auto, auto, auto, auto),
+    columns: (1fr, auto, auto, auto, auto),
     stroke: none,
     align: (x, y) => if y == 0 {
-      (left + horizon, left + horizon, center, center, center, center).at(x)
+      (left + horizon, center, center, center, center).at(x)
     } else {
-      (left, left, right, right, right, right).at(x)
+      (left, right, right, right, right).at(x)
     },
     table.hline(),
     table.header[
       *Benchmark*
-    ][
-      *Runtime*
     ][
       *Time\ (s)*
     ][
