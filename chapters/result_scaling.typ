@@ -202,7 +202,7 @@
     width: 100%,
     height: 7cm,
     xaxis: (ticks: core-counts, subticks: none),
-    yaxis: (ticks: (1, 1.5, 2, 2.5, 3, 3.5), subticks: none),
+    yaxis: (ticks: (1, 1.5, 2, 2.5, 3, 3.5, 4), subticks: none),
     ..plots,
   )
 }
