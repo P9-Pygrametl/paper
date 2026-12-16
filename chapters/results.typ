@@ -1,5 +1,5 @@
 
-#import "../figures/results-summary.typ": async-comparison-table, baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
+#import "../figures/results-summary.typ": baseline-table, bulk-table, full-summary-table, parallel-table, pipeline-comparison-table
 #import "../figures/results-chart.typ": async-chart-groups, bulk-chart-groups, parallel-chart-groups, pipeline-chart-groups, workload-figure
 #import "result_scaling.typ": all-groups, scaling-figure
 #import "../helpers/results-common.typ": group-name
@@ -53,7 +53,7 @@ Memory consumption changes in different directions. Sequential and free-threadin
 
 == Asynchronous Extraction
 
-We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, and in sequential execution on both builds. Across all four configurations, asynchronous extraction provides only minor reductions in execution time compared to the corresponding synchronous benchmarks. The detailed workload comparisons and measurements are presented in @fig:async-results and @tab:async in @app:results-summary.
+We also evaluate asynchronous extraction in combination with multiprocessing and free-threading, and in sequential execution on both builds. Across all four configurations, asynchronous extraction provides only minor reductions in execution time compared to the corresponding synchronous benchmarks. The detailed workload comparisons are presented in @fig:async-results in @app:results-summary.
 
 For multiprocessing, asynchronous extraction changes execution time from 70.6 to 67.6 s, while free-threading changes from 49.7 to 48.9 s. Sequential execution improves from 68.8 to 68.0 s on standard CPython and from 73.4 to 72.1 s on the free-threaded build, changing the speedup from 1.00x to 1.01x and from 0.94x to 0.95x. These changes correspond to reductions of 4.2%, 1.7%, 1.1%, and 1.8%, respectively. Relative to the sequential baseline, asynchronous multiprocessing reaches a speedup of 1.02x. Asynchronous free-threading reaches a speedup of 1.41x, compared with 1.38x for synchronous free-threading, indicating that asynchronous extraction contributes little to the overall speedup.
 

@@ -1,6 +1,5 @@
 #import "figures/dict-transfer.typ": dict-transfer
 #import "figures/tuning-sens.typ": tuning-selected-figure, tuning-sensitivity-figure
-#import "figures/results-summary.typ": async-comparison-table, full-summary-table, summary-table
 #import "figures/results-chart.typ": async-chart-groups, workload-figure
 #import "@preview/codly:2.0.0" as codly
 
@@ -29,11 +28,6 @@
   placement: none,
   scope: "column",
 ) <fig:async-results>
-
-#figure(
-  async-comparison-table(),
-  caption: [Synchronous and asynchronous database-access benchmarks at the 100-webpage workload (mean ± sample standard deviation over 30 runs). Speedup is relative to sequential CPython.],
-) <tab:async>
 
 = Scaling Results <app:cpu-scaling>
 #import "helpers/results-common.typ": *

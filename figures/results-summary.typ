@@ -115,15 +115,6 @@
 
 #let bulk-table() = summary-table(selected-groups: bulk-groups)
 
-#let async-groups = (
-  "sequential async",
-  "multiprocessing async",
-  "free-threading async",
-  "sequential free-threading async",
-).map(group-named)
-
-#let async-comparison-table() = summary-table(selected-groups: async-groups)
-
 #let pipeline-groups = (
   "sequential pipeline",
   "multiprocessing pipeline",
